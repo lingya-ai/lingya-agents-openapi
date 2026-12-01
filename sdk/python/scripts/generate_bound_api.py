@@ -167,27 +167,27 @@ for group in groups:
             suffix = suffix.replace(f"{{{parameter['name']}}}", f"{{quote(str({name}), safe='')}}")
         lines.append(f"        suffix = {'f' if '{quote(' in suffix else ''}{suffix!r}")
         if any(item["in"] == "query" for item in query_parameters):
-            lines.append("        query: list[QueryParameter] = []")
+            lines.append("        query_params: list[QueryParameter] = []")
             for parameter in query_parameters:
                 name = snake_case(parameter["name"])
                 wire_name = parameter["name"]
                 if parameter["schema"].get("type") == "array":
                     if parameter["required"]:
                         lines.append(
-                            f"        query.extend(QueryParameter({wire_name!r}, str(value)) for value in {name})"
+                            f"        query_params.extend(QueryParameter({wire_name!r}, str(value)) for value in {name})"
                         )
                     else:
                         lines.append(f"        if {name} is not None:")
                         lines.append(
-                            f"            query.extend(QueryParameter({wire_name!r}, str(value)) for value in {name})"
+                            f"            query_params.extend(QueryParameter({wire_name!r}, str(value)) for value in {name})"
                         )
                 elif parameter["in"] == "query":
                     if parameter["required"]:
-                        lines.append(f"        query.append(QueryParameter({wire_name!r}, _query_text({name})))")
+                        lines.append(f"        query_params.append(QueryParameter({wire_name!r}, _query_text({name})))")
                     else:
                         lines.append(f"        if {name} is not None:")
-                        lines.append(f"            query.append(QueryParameter({wire_name!r}, _query_text({name})))")
-        query_expression = "query" if any(item["in"] == "query" for item in query_parameters) else "()"
+                        lines.append(f"            query_params.append(QueryParameter({wire_name!r}, _query_text({name})))")
+        query_expression = "query_params" if any(item["in"] == "query" for item in query_parameters) else "()"
         body_expression = "input" if operation["requestBodySchema"] else "None"
         method = operation["method"]
         if operation["sse"]:

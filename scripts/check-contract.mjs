@@ -18,8 +18,8 @@ const operations = Object.entries(yaml.paths).flatMap(([path, item]) =>
     .map(([method, operation]) => ({ path, method, operation })),
 );
 
-if (yaml.info.version !== "1.0.0") throw new Error(`Expected contract version 1.0.0, found ${yaml.info.version}`);
-if (operations.length !== 64) throw new Error(`Expected 64 operations, found ${operations.length}`);
+if (yaml.info.version !== "1.1.0") throw new Error(`Expected contract version 1.1.0, found ${yaml.info.version}`);
+if (operations.length !== 79) throw new Error(`Expected 79 operations, found ${operations.length}`);
 if (yaml.tags.length !== 10) throw new Error(`Expected 10 business groups, found ${yaml.tags.length}`);
 const ids = operations.map(({ operation }) => operation.operationId);
 if (new Set(ids).size !== ids.length) throw new Error("operationId values must be unique");
@@ -104,10 +104,12 @@ if (JSON.stringify(yaml) !== JSON.stringify(json)) throw new Error("YAML and JSO
 
 // A typed map (additionalProperties value schema) is closed over key names but still strongly typed.
 const isTypedMap = (node) => node.type === "object" && typeof node.additionalProperties === "object" && node.additionalProperties !== null;
+// Message metadata and presign metadata are caller-defined JSON maps; every other object must be closed.
+const freeFormLocations = new Set(["ConversationUserMessage.metadata", "GeneratePreSignedUrlInput.metadata"]);
 const inspectSchema = (node, location) => {
   if (!node || typeof node !== "object" || Array.isArray(node)) return;
-  if (location !== "ConversationUserMessage.metadata" && node.additionalProperties !== undefined && node.additionalProperties !== false && !isTypedMap(node)) throw new Error(`Free-form object is forbidden: ${location}`);
-  if (location !== "ConversationUserMessage.metadata" && node.type === "object" && !node.properties && !node.$ref && !node.oneOf && !node.allOf && !isTypedMap(node)) throw new Error(`Object without explicit properties is forbidden: ${location}`);
+  if (!freeFormLocations.has(location) && node.additionalProperties !== undefined && node.additionalProperties !== false && !isTypedMap(node)) throw new Error(`Free-form object is forbidden: ${location}`);
+  if (!freeFormLocations.has(location) && node.type === "object" && !node.properties && !node.$ref && !node.oneOf && !node.allOf && !isTypedMap(node)) throw new Error(`Object without explicit properties is forbidden: ${location}`);
   if (node.properties) {
     for (const [name, property] of Object.entries(node.properties)) {
       if (!property.description?.includes(" / ")) throw new Error(`Missing bilingual property documentation: ${location}.${name}`);
@@ -186,7 +188,7 @@ for (const [example, requestSchema, responseSchema] of legacyExamples) {
 if (html.includes("<script src=") || html.includes("fonts.googleapis.com") || html.includes("cdn.redoc.ly")) throw new Error("Generated HTML must not depend on remote runtime assets");
 for (const tag of yaml.tags) if (!html.includes(`\"name\":\"${tag.name}\"`)) throw new Error(`HTML is missing group ${tag.name}`);
 for (const id of ids) if (!html.includes(`\"operationId\":\"${id}\"`)) throw new Error(`HTML is missing operation ${id}`);
-if ((html.match(/\"x-codeSamples\"/g) ?? []).length < 64) throw new Error("HTML must embed code samples for all 64 operations");
+if ((html.match(/\"x-codeSamples\"/g) ?? []).length < 79) throw new Error("HTML must embed code samples for all 79 operations");
 for (const item of vectors.cases) if (html.includes(item.secret)) throw new Error(`Generated HTML contains a golden-vector secret: ${item.name}`);
 
 console.log(`Validated ${operations.length} operations, ${yaml.tags.length} groups, ${vectors.cases.length} HMAC vectors, and ${httpExamples.operations.length * 2} HTTP samples.`);

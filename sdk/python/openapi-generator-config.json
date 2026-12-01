@@ -1,6 +1,6 @@
 {
   "packageName": "lingya_agents_sdk",
-  "packageVersion": "1.0.0",
+  "packageVersion": "1.1.0",
   "projectName": "lingya-agents-sdk",
   "library": "urllib3",
   "generateSourceCodeOnly": true

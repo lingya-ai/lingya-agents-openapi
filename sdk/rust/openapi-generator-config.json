@@ -1,6 +1,6 @@
 {
   "packageName": "lingya-agents-sdk",
-  "packageVersion": "1.0.0",
+  "packageVersion": "1.1.0",
   "library": "reqwest",
   "globalProperties": {
     "models": "",

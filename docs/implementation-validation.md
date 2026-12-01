@@ -16,7 +16,7 @@
 
 | 项目 | 已通过检查 |
 | --- | --- |
-| 契约 | npm ci、npm run check；64 个操作、128 个 HTTP 示例；四语言连续两次 generate-sdks.mjs --check 一致 |
+| 契约 | npm ci、npm run check；79 个操作、158 个 HTTP 示例；四语言连续两次 generate-sdks.mjs --check 一致 |
 | TypeScript | npm ci、npm run check；23 项测试通过、1 项真实服务测试缺少凭证跳过；模型审计、CommonJS/ESM/类型打包及浏览器无 Node 全局变量冒烟 |
 | Python | 可编辑安装、ruff check .、mypy、模型审计、pytest -m "not live"（23 项）；sdist/wheel 构建；sdist 包含协议测试向量及生成清单 |
 | Rust | cargo fmt --all -- --check、cargo clippy --all-targets -- -D warnings、cargo test --all-targets、cargo package --locked --allow-dirty（因工作区有未提交修改） |

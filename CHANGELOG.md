@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0 - 2026-12-01
+
+- Publish every OpenAPI-channel operation: the contract now covers 79 operations (was 64), including the capabilities previously excluded from the public surface.
+- Add conversation-schedule control: `GET /conversations/{conversationId}/schedules`, `GET .../{scheduleUk}`, `GET .../{scheduleUk}/fires`, `POST .../pause`, `POST .../resume`, `PATCH .../{scheduleUk}`, `POST .../cancel`.
+- Add `POST /speech/transcriptions` with `SpeechTranscriptionInput`, `SpeechAudioProfile`, and `SpeechTranscription`.
+- Add collaboration child reads: `GET .../collaboration/children/{childConversationId}`, `POST .../events/batch`, and `GET .../messages/sync`.
+- Add `GET /conversations/{conversationId}/execution`, `PATCH /conversations/{conversationId}/messages/{messageId}/queue`, `GET /conversations/{conversationId}/workspace/files/versions`, and `GET /conversation-reference-candidates`.
+- Add the `user-steer` SSE event; add `createdTime` to `user-query` and `conflictPaths`/`createdTime` to `end`.
+- Align models with server DTOs: `AiChatInput` gains `referenceConversations`, `conversationGroupId`, and `clientMessageId`; `AgentsConfig` gains `conversationSchedule`, `speech`, and `asrConfigId`; `ConversationMessage` gains `executionStartedTime`, `terminalTime`, and `placement`; `WorkspaceFile` gains `contentMd5`/`contentSha256` and nullable `mimeType`; `SubagentTask` gains `kind`; `SubagentTaskSync` gains collaboration fields; `GeneratePreSignedUrlInput` gains `metadata`; `ConversationUserMessage.text` is nullable and gains `referenceConversations`.
+- Plan approval now returns `PlanApprovalResult` (`{success}`); `OperationResult.message` remains on user-input answers only.
+- `AiChatInput.query` is optional and may be empty so attachment-only messages validate; the server still rejects a request where both `query` and `files` are empty.
+- Add the `pinned` filter to conversation listing.
+
 ## 1.0.0 - 2026-10-23
 
 - Promote the public contract to 1.0.0 together with all four SDKs; the HTTP base path remains `/api/agents/channel/openapi/v1/{channelId}/chat`.

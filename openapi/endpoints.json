@@ -548,6 +548,17 @@
           "format": "int64"
         },
         "boundFrom": null
+      },
+      {
+        "name": "pinned",
+        "in": "query",
+        "required": false,
+        "description": "置顶筛选；为空表示不筛选。 / Pinned filter; empty means no filter.",
+        "schema": {
+          "type": "boolean",
+          "description": "字段 collaborationPollingRequired / collaboration polling required field。"
+        },
+        "boundFrom": null
       }
     ],
     "requestBodySchema": null,
@@ -1880,6 +1891,58 @@
     "sse": false
   },
   {
+    "method": "PATCH",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/messages/{messageId}/queue",
+    "relativePath": "/conversations/{conversationId}/messages/{messageId}/queue",
+    "operationId": "updateQueuedMessage",
+    "group": "messages",
+    "summary": "调整排队消息 / Update a queued message",
+    "description": "### 使用场景\n把排队中的消息改为插队执行。\n\n### Use case\nTurn a queued message into an in-flight steering message.\n\n### 前置条件\n消息仍在队列中，且会话存在可插入的活动回合。\n\n### Prerequisites\nThe message is still queued and the conversation has an active turn to steer.\n\n### 行为与副作用\n只支持 STEER；状态仍为排队，装载后才离开队列。\n\n### Behavior and side effects\nOnly STEER is supported; the message stays queued until it is loaded.\n\n### 后续调用\n继续监听 SSE 观察插队事件与后续执行。\n\n### Next step\nKeep listening to SSE for the steer event and subsequent execution.\n\n### 接口摘要\n调整排队消息 / Update a queued message\n\n### Operation summary\n调整排队消息 / Update a queued message",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "messageId",
+        "in": "path",
+        "required": true,
+        "description": "用户消息 ID；必须属于指定会话。 / User-message ID owned by the specified conversation.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": "AgentQueueActionInput",
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationMessage",
+      "format": null
+    },
+    "sse": false
+  },
+  {
     "method": "GET",
     "path": "/api/agents/channel/openapi/v1/{channelId}/chat/events",
     "relativePath": "/events",
@@ -1984,7 +2047,7 @@
     "response": {
       "status": "201",
       "mediaType": "application/json",
-      "schema": "OperationResult",
+      "schema": "PlanApprovalResult",
       "format": null
     },
     "sse": false
@@ -3228,6 +3291,971 @@
       "status": "201",
       "mediaType": "application/json",
       "schema": "AgentGoal",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/speech/transcriptions",
+    "relativePath": "/speech/transcriptions",
+    "operationId": "transcribeSpeech",
+    "group": "chat",
+    "summary": "转写已上传音频 / Transcribe an uploaded audio file",
+    "description": "### 使用场景\n把已上传的音频文件转写为文本。\n\n### Use case\nTranscribe an uploaded audio file into text.\n\n### 前置条件\nfileId 是当前用户已上传且仍可访问的文件；租户已配置可用的 ASR，且音频格式与大小在限制内。\n\n### Prerequisites\nfileId is a file uploaded by the current user and still accessible; the tenant has a usable ASR configuration and the audio format and size are within limits.\n\n### 行为与副作用\n创建转写任务或同步返回结果；state 为 RUNNING 时表示仍在处理。\n\n### Behavior and side effects\nCreates a transcription task or returns the result synchronously; state RUNNING means processing is still in progress.\n\n### 后续调用\n按 state 读取 text 或 failureCode，必要时用相同 clientRequestId 重试。\n\n### Next step\nRead text or failureCode according to state, and retry with the same clientRequestId when needed.\n\n### 接口摘要\n转写已上传音频 / Transcribe an uploaded audio file\n\n### Operation summary\n转写已上传音频 / Transcribe an uploaded audio file",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      }
+    ],
+    "requestBodySchema": "SpeechTranscriptionInput",
+    "response": {
+      "status": "201",
+      "mediaType": "application/json",
+      "schema": "SpeechTranscription",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules",
+    "relativePath": "/conversations/{conversationId}/schedules",
+    "operationId": "listConversationSchedules",
+    "group": "conversations",
+    "summary": "查询会话日程 / List conversation schedules",
+    "description": "### 使用场景\n查看当前会话内的定时日程。\n\n### Use case\nList scheduled tasks inside the current conversation.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n只读，分页返回日程及最近一次触发。\n\n### Behavior and side effects\nRead-only; returns schedules and their latest fire in pages.\n\n### 后续调用\n对目标日程调用暂停、恢复、编辑或取消。\n\n### Next step\nPause, resume, edit, or cancel the target schedule.\n\n### 接口摘要\n查询会话日程 / List conversation schedules\n\n### Operation summary\n查询会话日程 / List conversation schedules",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "分页信息 / page metadata。",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "default": 0
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "size",
+        "in": "query",
+        "required": false,
+        "description": "单页记录数。 / Number of records per page.",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "includeTerminal",
+        "in": "query",
+        "required": false,
+        "description": "字段 includeTerminal / include terminal field。",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationSchedulePage",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}",
+    "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}",
+    "operationId": "getConversationSchedule",
+    "group": "conversations",
+    "summary": "读取日程详情 / Get a conversation schedule",
+    "description": "### 使用场景\n读取单条日程的完整状态。\n\n### Use case\nRead the complete state of one schedule.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n只读。\n\n### Behavior and side effects\nRead-only.\n\n### 后续调用\n用 revision 做后续乐观并发修改。\n\n### Next step\nUse revision for subsequent optimistic-concurrency updates.\n\n### 接口摘要\n读取日程详情 / Get a conversation schedule\n\n### Operation summary\n读取日程详情 / Get a conversation schedule",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "scheduleUk",
+        "in": "path",
+        "required": true,
+        "description": "字段 scheduleUk / schedule uk field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationSchedule",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}",
+    "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}",
+    "operationId": "updateConversationSchedule",
+    "group": "conversations",
+    "summary": "编辑日程 / Update a conversation schedule",
+    "description": "### 使用场景\n修改日程的标题、正文或触发时间。\n\n### Use case\nUpdate a schedule's title, prompt, or fire time.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n至少修改一项；一次性与周期日程的时间字段不可混用。\n\n### Behavior and side effects\nAt least one field must change; one-off and recurring schedules cannot mix time fields.\n\n### 后续调用\n用返回的 revision 继续后续修改。\n\n### Next step\nContinue with the returned revision.\n\n### 接口摘要\n编辑日程 / Update a conversation schedule\n\n### Operation summary\n编辑日程 / Update a conversation schedule",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "scheduleUk",
+        "in": "path",
+        "required": true,
+        "description": "字段 scheduleUk / schedule uk field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": "UpdateConversationScheduleInput",
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationSchedule",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/fires",
+    "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/fires",
+    "operationId": "listConversationScheduleFires",
+    "group": "conversations",
+    "summary": "查询日程触发记录 / List schedule fire history",
+    "description": "### 使用场景\n查看日程的历史触发记录。\n\n### Use case\nList historical fire records of a schedule.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n只读，分页返回触发时间、状态与错误。\n\n### Behavior and side effects\nRead-only; returns fire time, status, and errors in pages.\n\n### 后续调用\n根据触发状态判断投递是否成功。\n\n### Next step\nUse the fire status to determine whether delivery succeeded.\n\n### 接口摘要\n查询日程触发记录 / List schedule fire history\n\n### Operation summary\n查询日程触发记录 / List schedule fire history",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "scheduleUk",
+        "in": "path",
+        "required": true,
+        "description": "字段 scheduleUk / schedule uk field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "分页信息 / page metadata。",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "default": 0
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "size",
+        "in": "query",
+        "required": false,
+        "description": "单页记录数。 / Number of records per page.",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationScheduleFirePage",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/pause",
+    "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/pause",
+    "operationId": "pauseConversationSchedule",
+    "group": "conversations",
+    "summary": "暂停日程 / Pause a conversation schedule",
+    "description": "### 使用场景\n暂停仍在生效的日程。\n\n### Use case\nPause a schedule that is still active.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n撤销后续触发；可携带 expectedRevision 做乐观并发。\n\n### Behavior and side effects\nRevokes future fires; expectedRevision enables optimistic concurrency.\n\n### 后续调用\n需要时调用恢复接口重新授权触发。\n\n### Next step\nCall resume to re-authorize fires when needed.\n\n### 接口摘要\n暂停日程 / Pause a conversation schedule\n\n### Operation summary\n暂停日程 / Pause a conversation schedule",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "scheduleUk",
+        "in": "path",
+        "required": true,
+        "description": "字段 scheduleUk / schedule uk field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": "PauseConversationScheduleInput",
+    "response": {
+      "status": "201",
+      "mediaType": "application/json",
+      "schema": "ConversationSchedule",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/resume",
+    "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/resume",
+    "operationId": "resumeConversationSchedule",
+    "group": "conversations",
+    "summary": "恢复日程 / Resume a conversation schedule",
+    "description": "### 使用场景\n恢复已暂停的日程。\n\n### Use case\nResume a paused schedule.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n重新计算下次触发并恢复调度。\n\n### Behavior and side effects\nRecomputes the next fire and restores scheduling.\n\n### 后续调用\n用返回的 nextFireTime 展示下次触发。\n\n### Next step\nDisplay the next fire using the returned nextFireTime.\n\n### 接口摘要\n恢复日程 / Resume a conversation schedule\n\n### Operation summary\n恢复日程 / Resume a conversation schedule",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "scheduleUk",
+        "in": "path",
+        "required": true,
+        "description": "字段 scheduleUk / schedule uk field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": "ResumeConversationScheduleInput",
+    "response": {
+      "status": "201",
+      "mediaType": "application/json",
+      "schema": "ConversationSchedule",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/cancel",
+    "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/cancel",
+    "operationId": "cancelConversationSchedule",
+    "group": "conversations",
+    "summary": "取消日程 / Cancel a conversation schedule",
+    "description": "### 使用场景\n取消日程并停止后续触发。\n\n### Use case\nCancel a schedule and stop future fires.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n终态不可恢复；已取消的日程保留墓碑。\n\n### Behavior and side effects\nTerminal and irreversible; the cancelled schedule keeps a tombstone.\n\n### 后续调用\n读取触发记录确认投递结果。\n\n### Next step\nRead the fire history to confirm delivery.\n\n### 接口摘要\n取消日程 / Cancel a conversation schedule\n\n### Operation summary\n取消日程 / Cancel a conversation schedule",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "scheduleUk",
+        "in": "path",
+        "required": true,
+        "description": "字段 scheduleUk / schedule uk field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": "CancelConversationScheduleInput",
+    "response": {
+      "status": "201",
+      "mediaType": "application/json",
+      "schema": "ConversationSchedule",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversation-reference-candidates",
+    "relativePath": "/conversation-reference-candidates",
+    "operationId": "listConversationReferenceCandidates",
+    "group": "conversations",
+    "summary": "查询可引用会话 / List referenceable conversations",
+    "description": "### 使用场景\n查询当前用户可引用的历史会话。\n\n### Use case\nList conversations the current user can reference.\n\n### 前置条件\n候选与 conversation_read 共用可见性规则；只返回活跃主会话并排除当前会话。\n\n### Prerequisites\nCandidates share visibility rules with conversation_read; only active main conversations are returned and the current conversation is excluded.\n\n### 行为与副作用\n只读；对 OpenAPI 渠道当前返回空列表。\n\n### Behavior and side effects\nRead-only; currently returns an empty list for the OpenAPI channel.\n\n### 后续调用\n把选中的会话 ID 放入聊天的 referenceConversations。\n\n### Next step\nPut the selected conversation IDs into referenceConversations when chatting.\n\n### 接口摘要\n查询可引用会话 / List referenceable conversations\n\n### Operation summary\n查询可引用会话 / List referenceable conversations",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "currentConversationId",
+        "in": "query",
+        "required": false,
+        "description": "字段 currentConversationId / current conversation id field。",
+        "schema": {
+          "type": "string",
+          "description": "字段 contentMd5 / content md5 field。"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "query",
+        "in": "query",
+        "required": false,
+        "description": "用户问题 / user query。",
+        "schema": {
+          "type": "string",
+          "description": "字段 contentMd5 / content md5 field。"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "字段 limit / limit field。",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationReferenceCandidateList",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/execution",
+    "relativePath": "/conversations/{conversationId}/execution",
+    "operationId": "getConversationExecution",
+    "group": "conversations",
+    "summary": "读取执行状态 / Get conversation execution state",
+    "description": "### 使用场景\n读取会话当前的执行状态。\n\n### Use case\nRead the current execution state of a conversation.\n\n### 前置条件\n渠道凭证和外部用户已配置，目标资源属于当前用户。\n\n### Prerequisites\nChannel credentials and the external user are configured, and the target resource belongs to that user.\n\n### 行为与副作用\n只读；没有执行记录时返回 404。\n\n### Behavior and side effects\nRead-only; returns 404 when no execution record exists.\n\n### 后续调用\n按 state 决定是否中断、等待回答或刷新消息。\n\n### Next step\nUse state to decide whether to interrupt, wait for input, or refresh messages.\n\n### 接口摘要\n读取执行状态 / Get conversation execution state\n\n### Operation summary\n读取执行状态 / Get conversation execution state",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationExecutionState",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/collaboration/children/{childConversationId}",
+    "relativePath": "/conversations/{conversationId}/collaboration/children/{childConversationId}",
+    "operationId": "getCollaborationChildConversation",
+    "group": "messages",
+    "summary": "读取协作子会话 / Get a collaboration child conversation",
+    "description": "### 使用场景\n读取直接协作子会话的摘要与消息分页。\n\n### Use case\nRead the summary and message page of a direct collaboration child.\n\n### 前置条件\n父会话属于当前用户，且子会话是它的直接协作子级。\n\n### Prerequisites\nThe parent conversation belongs to the current user and the child is its direct collaboration child.\n\n### 行为与副作用\n只读。\n\n### Behavior and side effects\nRead-only.\n\n### 后续调用\n用 events/batch 或 messages/sync 继续恢复子会话。\n\n### Next step\nContinue recovering the child with events/batch or messages/sync.\n\n### 接口摘要\n读取协作子会话 / Get a collaboration child conversation\n\n### Operation summary\n读取协作子会话 / Get a collaboration child conversation",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "childConversationId",
+        "in": "path",
+        "required": true,
+        "description": "字段 childConversationId / child conversation id field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "current",
+        "in": "query",
+        "required": false,
+        "description": "从 0 开始的页码。 / Zero-based page index.",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "size",
+        "in": "query",
+        "required": false,
+        "description": "单页记录数。 / Number of records per page.",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "maximum": 1000,
+          "default": 30
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "orderBy",
+        "in": "query",
+        "required": false,
+        "description": "排序字段列表。 / Ordered list of sort fields.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "字段 contentMd5 / content md5 field。"
+          }
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "orderDirection",
+        "in": "query",
+        "required": false,
+        "description": "排序方向。 / Sort direction.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "ASC",
+            "DESC"
+          ],
+          "default": "ASC"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "orderNullHandling",
+        "in": "query",
+        "required": false,
+        "description": "空值排序策略。 / Null ordering strategy.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "NATIVE",
+            "NULLS_FIRST",
+            "NULLS_LAST"
+          ],
+          "default": "NATIVE"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "keyword",
+        "in": "query",
+        "required": false,
+        "description": "标题或正文检索关键字。 / Title or content search keyword.",
+        "schema": {
+          "type": "string",
+          "description": "字段 contentMd5 / content md5 field。"
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "CollaborationChildConversation",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch",
+    "relativePath": "/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch",
+    "operationId": "getCollaborationChildEventsBatch",
+    "group": "messages",
+    "summary": "批量读取协作子会话事件 / Get collaboration child events in batch",
+    "description": "### 使用场景\n批量读取协作子会话已持久化事件。\n\n### Use case\nRead persisted events of a collaboration child in batch.\n\n### 前置条件\nconversationId 必须与路径中的子会话一致。\n\n### Prerequisites\nconversationId must match the child conversation in the path.\n\n### 行为与副作用\n只读，并返回跳过项。\n\n### Behavior and side effects\nRead-only and reports skipped entries.\n\n### 后续调用\n按 messageId 合并事件并处理 skipped。\n\n### Next step\nMerge events by messageId and handle skipped entries.\n\n### 接口摘要\n批量读取协作子会话事件 / Get collaboration child events in batch\n\n### Operation summary\n批量读取协作子会话事件 / Get collaboration child events in batch",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "childConversationId",
+        "in": "path",
+        "required": true,
+        "description": "字段 childConversationId / child conversation id field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": "AiChatEventsBatchInput",
+    "response": {
+      "status": "201",
+      "mediaType": "application/json",
+      "schema": "AiChatEventsBatch",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync",
+    "relativePath": "/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync",
+    "operationId": "syncCollaborationChildMessages",
+    "group": "messages",
+    "summary": "增量同步协作子会话消息 / Sync collaboration child messages",
+    "description": "### 使用场景\n增量同步协作子会话新增消息。\n\n### Use case\nIncrementally sync new messages of a collaboration child.\n\n### 前置条件\n父会话与子会话关系有效。\n\n### Prerequisites\nThe parent-child relationship is valid.\n\n### 行为与副作用\n只读；无新增时保留原游标。\n\n### Behavior and side effects\nRead-only; retain the cursor when nothing is new.\n\n### 后续调用\n保存 nextMessageId 用于下次同步。\n\n### Next step\nSave nextMessageId for the next sync.\n\n### 接口摘要\n增量同步协作子会话消息 / Sync collaboration child messages\n\n### Operation summary\n增量同步协作子会话消息 / Sync collaboration child messages",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "childConversationId",
+        "in": "path",
+        "required": true,
+        "description": "字段 childConversationId / child conversation id field。",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "afterMessageId",
+        "in": "query",
+        "required": false,
+        "description": "通知消息同步游标。 / Notification-message sync cursor.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "size",
+        "in": "query",
+        "required": false,
+        "description": "单页记录数。 / Number of records per page.",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 50
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ConversationMessageSync",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/workspace/files/versions",
+    "relativePath": "/conversations/{conversationId}/workspace/files/versions",
+    "operationId": "listWorkspaceFileVersions",
+    "group": "workspace",
+    "summary": "查询工作区文件版本 / List workspace file versions",
+    "description": "### 使用场景\n查看工作区文件的历史版本。\n\n### Use case\nList historical versions of workspace files.\n\n### 前置条件\npath 来自工作区列表且属于当前会话。\n\n### Prerequisites\nThe path comes from the workspace list and belongs to the conversation.\n\n### 行为与副作用\n只读，分页返回版本、变更类型与提交来源。\n\n### Behavior and side effects\nRead-only; returns versions, change type, and commit source in pages.\n\n### 后续调用\n用 fileId 或版本号对比并选择需要预览的版本。\n\n### Next step\nCompare fileId or version numbers and pick the version to preview.\n\n### 接口摘要\n查询工作区文件版本 / List workspace file versions\n\n### Operation summary\n查询工作区文件版本 / List workspace file versions",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "conversationId",
+        "in": "path",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "current",
+        "in": "query",
+        "required": false,
+        "description": "从 0 开始的页码。 / Zero-based page index.",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "size",
+        "in": "query",
+        "required": false,
+        "description": "单页记录数。 / Number of records per page.",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "maximum": 1000,
+          "default": 30
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "orderBy",
+        "in": "query",
+        "required": false,
+        "description": "排序字段列表。 / Ordered list of sort fields.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "字段 contentMd5 / content md5 field。"
+          }
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "orderDirection",
+        "in": "query",
+        "required": false,
+        "description": "排序方向。 / Sort direction.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "ASC",
+            "DESC"
+          ],
+          "default": "ASC"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "orderNullHandling",
+        "in": "query",
+        "required": false,
+        "description": "空值排序策略。 / Null ordering strategy.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "NATIVE",
+            "NULLS_FIRST",
+            "NULLS_LAST"
+          ],
+          "default": "NATIVE"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "keyword",
+        "in": "query",
+        "required": false,
+        "description": "标题或正文检索关键字。 / Title or content search keyword.",
+        "schema": {
+          "type": "string",
+          "description": "字段 contentMd5 / content md5 field。"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "path",
+        "in": "query",
+        "required": true,
+        "description": "工作区相对文件路径。 / Workspace-relative file path.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "includeDeleted",
+        "in": "query",
+        "required": false,
+        "description": "字段 includeDeleted / include deleted field。",
+        "schema": {
+          "type": "boolean",
+          "default": true
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "WorkspaceFileVersionPage",
       "format": null
     },
     "sse": false

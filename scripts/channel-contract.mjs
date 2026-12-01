@@ -34,11 +34,107 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     ConversationGroupList: object({ records: array(ref("ConversationGroup")) }),
     ConversationGroupDeleted: object({ groupId: long, movedConversationCount: int }),
     ConversationMetadata: object({ conversationId: str, status: enumeration("ACTIVE", "ARCHIVED", "DELETED"), title: nullable(str), titleState: str, groupId: nullable(long), groupName: nullable(str), lastUpdateTime: date }),
+    PlanApprovalResult: object({ success: bool }),
     ConversationMessageSync: object({ messages: array(ref("ConversationMessage")), nextMessageId: nullable(str), hasMore: bool }),
+    ConversationScheduleConfig: object({ supported: bool }),
+    ConversationScheduleFire: object({
+      fireUk: str, scheduledFireTime: date, lateSeconds: int,
+      wakeMode: nullable(enumeration("IN_CONTEXT", "STANDALONE_TURN", "PROMPT_REMINDER")),
+      wakeModeSource: nullable(enumeration("INITIAL", "FALLBACK")),
+      wakeDeliveredTime: nullable(date),
+      status: enumeration("PENDING", "DELIVERED", "MISSED", "FAILED", "CANCELLED"),
+      errorMessage: nullable(str), createdTime: date,
+    }),
+    ConversationSchedule: object({
+      scheduleUk: str, kind: enumeration("ONCE", "CRON"),
+      status: enumeration("ENABLED", "PAUSED", "CANCELLED", "COMPLETED", "MISSED"),
+      title: str, prompt: str, fireAt: nullable({ type: "string", format: "local-date-time" }),
+      cron: nullable(str), zone: str, nextFireTime: nullable(date), lastFireTime: nullable(date),
+      pausedTime: nullable(date), cancelledTime: nullable(date), revision: long,
+      createdTime: date, lastUpdateTime: date, lastFire: nullable(ref("ConversationScheduleFire")),
+      missedTime: nullable(date),
+    }),
+    ConversationSchedulePage: object({ items: array(ref("ConversationSchedule")), page: int, size: int, hasNext: bool }),
+    ConversationScheduleFirePage: object({ items: array(ref("ConversationScheduleFire")), page: int, size: int, hasNext: bool }),
+    PauseConversationScheduleInput: object({ reason: nullable({ ...str, maxLength: 200 }), expectedRevision: nullable({ ...long, minimum: 1 }) }, []),
+    ResumeConversationScheduleInput: object({ expectedRevision: nullable({ ...long, minimum: 1 }) }, []),
+    UpdateConversationScheduleInput: object({
+      expectedRevision: nullable({ ...long, minimum: 1 }), title: nullable({ ...str, maxLength: 80 }),
+      prompt: nullable({ ...str, maxLength: 2000 }), fireAt: nullable({ type: "string", format: "local-date-time" }),
+      cron: nullable({ ...str, maxLength: 255 }),
+    }, []),
+    CancelConversationScheduleInput: object({ reason: nullable({ ...str, maxLength: 200 }), expectedRevision: nullable({ ...long, minimum: 1 }) }, []),
+    SpeechAudioProfile: object({
+      format: enumeration("WAV_PCM16"), channels: { ...int, minimum: 1, maximum: 2 },
+      sampleRateHz: { ...int, minimum: 1 },
+      durationMillis: { ...long, minimum: 0 }, sizeBytes: { ...long, minimum: 1 },
+    }, ["durationMillis", "sizeBytes"]),
+    SpeechTranscriptionInput: object({
+      fileId: { ...long, minimum: 1 }, asrConfigId: nullable(long), clientRequestId: nullable(str),
+      audio: ref("SpeechAudioProfile"), language: enumeration("AUTO", "ZH", "YUE", "EN", "JA", "KO"),
+      waitMillis: nullable({ ...long, minimum: 0, maximum: 60000 }),
+    }, ["fileId", "audio"]),
+    SpeechTranscription: object({
+      taskId: str, state: enumeration("RUNNING", "DONE", "FAILED"), text: nullable(str),
+      durationMillis: nullable(long), provider: nullable(enumeration("ONNX_SENSEVOICE", "DEEPSEEK")),
+      failureCode: nullable(str), failureMessage: nullable(str),
+    }),
+    AgentsSpeechConfig: object({
+      asrConfigId: nullable(long), provider: str, maxDurationMillis: long, maxFileSizeBytes: long,
+      supportedLanguages: array(str),
+    }),
+    ConversationExecutionState: object({
+      state: enumeration("IDLE", "ACQUIRED", "RUNNING", "INTERRUPTING", "COMPLETING", "RECOVERING", "SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED"),
+      epoch: long, messageId: nullable(str), userActionRequired: bool, userActionToolName: nullable(str),
+      terminalReason: nullable(str), heartbeatTime: nullable(date),
+    }),
+    AgentQueueActionInput: object({ action: enumeration("STEER") }),
+    WorkspaceFileVersion: object({
+      fileId: nullable(long), workspaceVersionId: str, versionNumber: nullable(long),
+      changeType: enumeration("CREATE", "UPDATE", "DELETE", "REACTIVATE"),
+      size: nullable(long), fileName: nullable(str), mimeType: nullable(str),
+      contentMd5: nullable(str), contentSha256: nullable(str), committedTime: nullable(date),
+      sourceMessageId: str, sourceConversationId: str, lastToolCallId: nullable(str),
+    }),
+    WorkspaceFileVersionPage: object({ records: array(ref("WorkspaceFileVersion")), page: ref("PageInfo") }),
+    ConversationReference: object({ id: str, title: nullable(str) }),
+    ConversationReferenceInput: object({ id: str, title: nullable(str) }, ["id"]),
+    ConversationReferenceCandidate: object({ conversationId: str, title: nullable(str), messageCount: int, lastUpdateTime: date }),
+    ConversationReferenceCandidateList: object({ records: array(ref("ConversationReferenceCandidate")) }),
+    CollaborationChildSummary: object({
+      kind: enumeration("ASYNC_SUBAGENT", "COLLABORATION_CHILD"), agentId: str, parentConversationId: str,
+      title: nullable(str), lifecycle: enumeration("OPEN", "CLOSING", "CLOSED"), dispatchPaused: bool,
+      pauseReason: nullable(enumeration("MANUAL_INTERRUPT", "SESSION_CLOSING")),
+      executionState: nullable(enumeration("IDLE", "ACQUIRED", "RUNNING", "INTERRUPTING", "COMPLETING", "RECOVERING", "SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED")),
+      queuedMessageCount: long, latestRunId: nullable(str), lastUpdateTime: date,
+    }),
+    CollaborationChildConversation: object({ child: ref("CollaborationChildSummary"), messages: ref("ConversationMessagePage") }),
   });
   Object.assign(schemas.AiChatInput.properties, {
     planMode: { type: ["boolean", "null"], description: "计划模式；省略时沿用会话设置。 / Plan mode; omitted values preserve the conversation setting." },
     goalMode: { type: ["boolean", "null"], description: "创建新目标；不能与计划模式同时开启，目标正文最多 4000 字符。 / Create a goal; cannot be enabled together with plan mode, and the objective is limited to 4000 characters." },
+    referenceConversations: { type: ["array", "null"], maxItems: 50, items: ref("ConversationReferenceInput"), description: "本条消息显式引用的历史会话；只表达意图，不授予读取权限。 / Historical conversations explicitly referenced by this message; intent only and grants no read access." },
+    conversationGroupId: nullable(long),
+    clientMessageId: nullable({ ...str, maxLength: 128 }),
+  });
+  Object.assign(schemas.AgentsConfig.properties, {
+    conversationSchedule: nullable(ref("ConversationScheduleConfig")),
+    speech: nullable(ref("AgentsSpeechConfig")),
+    asrConfigId: nullable(long),
+  });
+  schemas.ConversationUserMessage.properties.text = nullable(str);
+  schemas.ConversationUserMessage.properties.referenceConversations = array(ref("ConversationReference"));
+  Object.assign(schemas.ConversationMessage.properties, {
+    executionStartedTime: nullable(date), terminalTime: nullable(date), placement: nullable(enumeration("STEERING")),
+  });
+  schemas.WorkspaceFile.properties.mimeType = nullable(str);
+  Object.assign(schemas.WorkspaceFile.properties, { contentMd5: str, contentSha256: nullable(str) });
+  schemas.SubagentTask.properties.kind = enumeration("ASYNC_SUBAGENT", "COLLABORATION_CHILD");
+  Object.assign(schemas.SubagentTaskSync.properties, {
+    collaborationChildren: array(ref("CollaborationChildSummary")), collaborationPollingRequired: bool,
+  });
+  Object.assign(schemas.GeneratePreSignedUrlInput.properties, {
+    metadata: { type: ["object", "null"], additionalProperties: true },
   });
   schemas.AiChatStreamInput.properties.messageId.maxLength = 64;
   schemas.AgentsConfig.properties.goal = nullable(ref("AgentGoalConfig"));
@@ -67,6 +163,7 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     queryParam("keyword", { ...str, maxLength: 255 }, false, "标题子串。 / Title substring."),
     queryParam("groupFilter", { ...enumeration("ALL", "UNGROUPED", "GROUP"), default: "ALL" }),
     queryParam("groupId", long, false, "groupFilter 为 GROUP 时必填。 / Required when groupFilter is GROUP."),
+    queryParam("pinned", bool, false, "置顶筛选；为空表示不筛选。 / Pinned filter; empty means no filter."),
   ];
   spec.paths[`${prefix}/conversations/{conversationId}/title`].patch.responses = {
     ...spec.paths[`${prefix}/conversations/{conversationId}/title`].patch.responses,
@@ -87,6 +184,36 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
   add("get", "/conversations/{conversationId}/goal/history", "getGoalHistory", "Chat", "200", "AgentGoalHistory", { parameters: [...conversation, queryParam("page", { ...int, default: 0 }), queryParam("size", { ...int, default: 20 })] });
   add("patch", "/conversations/{conversationId}/goal", "editGoal", "Chat", "200", "AgentGoal", { parameters: conversation, body: "EditAgentGoalInput" });
   for (const action of ["pause", "resume", "clear"]) add("post", `/conversations/{conversationId}/goal/${action}`, `${action}Goal`, "Chat", "201", "AgentGoal", { parameters: conversation, body: "AgentGoalRefInput" });
+  // 1.1.0：OpenAPI 渠道补齐日程、语音、协作子会话、执行状态、排队调整与工作区版本。
+  const listParams = [
+    queryParam("current", { ...int, minimum: 0 }),
+    queryParam("size", { ...int, minimum: 0, maximum: 1000, default: 30 }),
+    queryParam("orderBy", array(str)),
+    queryParam("orderDirection", { ...enumeration("ASC", "DESC"), default: "ASC" }),
+    queryParam("orderNullHandling", { ...enumeration("NATIVE", "NULLS_FIRST", "NULLS_LAST"), default: "NATIVE" }),
+    queryParam("keyword", str),
+  ];
+  add("post", "/speech/transcriptions", "transcribeSpeech", "Chat", "201", "SpeechTranscription", { body: "SpeechTranscriptionInput" });
+  add("get", "/conversations/{conversationId}/schedules", "listConversationSchedules", "Conversations", "200", "ConversationSchedulePage", { parameters: [...conversation,
+    queryParam("page", { ...int, minimum: 0, default: 0 }), queryParam("size", { ...int, minimum: 1, maximum: 100, default: 20 }), queryParam("includeTerminal", { ...bool, default: false })] });
+  add("get", "/conversations/{conversationId}/schedules/{scheduleUk}", "getConversationSchedule", "Conversations", "200", "ConversationSchedule", { parameters: [...conversation, pathParam("scheduleUk")] });
+  add("get", "/conversations/{conversationId}/schedules/{scheduleUk}/fires", "listConversationScheduleFires", "Conversations", "200", "ConversationScheduleFirePage", { parameters: [...conversation, pathParam("scheduleUk"),
+    queryParam("page", { ...int, minimum: 0, default: 0 }), queryParam("size", { ...int, minimum: 1, maximum: 100, default: 20 })] });
+  add("post", "/conversations/{conversationId}/schedules/{scheduleUk}/pause", "pauseConversationSchedule", "Conversations", "201", "ConversationSchedule", { parameters: [...conversation, pathParam("scheduleUk")], body: "PauseConversationScheduleInput" });
+  add("post", "/conversations/{conversationId}/schedules/{scheduleUk}/resume", "resumeConversationSchedule", "Conversations", "201", "ConversationSchedule", { parameters: [...conversation, pathParam("scheduleUk")], body: "ResumeConversationScheduleInput" });
+  add("patch", "/conversations/{conversationId}/schedules/{scheduleUk}", "updateConversationSchedule", "Conversations", "200", "ConversationSchedule", { parameters: [...conversation, pathParam("scheduleUk")], body: "UpdateConversationScheduleInput" });
+  add("post", "/conversations/{conversationId}/schedules/{scheduleUk}/cancel", "cancelConversationSchedule", "Conversations", "201", "ConversationSchedule", { parameters: [...conversation, pathParam("scheduleUk")], body: "CancelConversationScheduleInput" });
+  add("get", "/conversation-reference-candidates", "listConversationReferenceCandidates", "Conversations", "200", "ConversationReferenceCandidateList", { parameters: [
+    queryParam("currentConversationId", str), queryParam("query", str),
+    queryParam("limit", { ...int, minimum: 1, maximum: 50, default: 20 })] });
+  add("get", "/conversations/{conversationId}/execution", "getConversationExecution", "Conversations", "200", "ConversationExecutionState", { parameters: conversation });
+  add("get", "/conversations/{conversationId}/collaboration/children/{childConversationId}", "getCollaborationChildConversation", "Messages", "200", "CollaborationChildConversation", { parameters: [...conversation, pathParam("childConversationId"), ...listParams] });
+  add("post", "/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch", "getCollaborationChildEventsBatch", "Messages", "201", "AiChatEventsBatch", { parameters: [...conversation, pathParam("childConversationId")], body: "AiChatEventsBatchInput" });
+  add("get", "/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync", "syncCollaborationChildMessages", "Messages", "200", "ConversationMessageSync", { parameters: [...conversation, pathParam("childConversationId"),
+    queryParam("afterMessageId", { ...str, minLength: 1, maxLength: 64 }), queryParam("size", { ...int, minimum: 1, maximum: 50, default: 50 })] });
+  add("patch", "/conversations/{conversationId}/messages/{messageId}/queue", "updateQueuedMessage", "Messages", "200", "ConversationMessage", { parameters: [...conversation, pathParam("messageId")], body: "AgentQueueActionInput" });
+  add("get", "/conversations/{conversationId}/workspace/files/versions", "listWorkspaceFileVersions", "Workspace", "200", "WorkspaceFileVersionPage", { parameters: [...conversation, ...listParams,
+    queryParam("path", { ...str, minLength: 1, maxLength: 1024 }, true), queryParam("includeDeleted", { ...bool, default: true })] });
   const hmac = spec.security[0];
   const tokenUsage = "十分钟内有效的一次性渠道令牌，绑定签发时的渠道和用户身份。截止 expiresAt 前仅能认证一个新请求；认证成功即消费，业务失败不退还。每次新请求、重试或 SSE/WebSocket 重连都必须重新签发，不得缓存复用。使用 X-OpenAPI-Token，与所有 HMAC 鉴权头互斥，不能用于 presign。 / A single-use channel token valid for ten minutes, bound to the issuing channel and user. It authenticates only one new request before expiresAt and is consumed on successful authentication even if the business operation fails. Obtain a fresh token for every new request, retry, or SSE/WebSocket reconnection; never cache or reuse it. Send X-OpenAPI-Token without any HMAC authentication headers; tokens cannot call presign.";
   schemas.OpenApiToken.description = tokenUsage;

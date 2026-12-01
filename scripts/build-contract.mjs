@@ -140,9 +140,8 @@ const schemas = {
   },
   AiChatInput: {
     type: "object",
-    required: ["query"],
     properties: {
-      query: { type: "string", minLength: 1 },
+      query: { type: "string", description: "用户消息内容；只上传附件时可为空串，query 与 files 至少一个非空。 / Message text; may be empty when sending attachments only. At least one of query or files must be non-empty." },
       conversationId: { type: ["string", "null"] },
       chatModelSpec: { oneOf: [ref("ChatModelSpec"), { type: "null" }] },
       files: { type: ["array", "null"], items: ref("AiChatFileRef") },
@@ -660,7 +659,15 @@ Object.assign(schemas, {
   AskUserQuestionOption: objectOf(["text", "recommended"], { text: { type: "string" }, recommended: { type: "boolean" } }),
   AiChatUserQueryBriefEvent: discriminatedObject("type", "user-query", ["query"], {
     query: { type: "string" }, attachments: nullable(arrayOf(ref("MediaAttachment"))),
-    executionType: nullable(stringEnum("USER_MESSAGE", "ASYNC_TASK_NOTIFICATION", "SUBAGENT_ASYNC_EXECUTION", "SUBAGENT", "CONTEXT_COMPRESSION", "CONTEXT_INSPECTION", "COLLABORATION_TURN", "COLLABORATION_STEER", "COLLABORATION_NOTIFICATION", "GOAL_CONTINUATION")),
+    executionType: nullable(stringEnum("USER_MESSAGE", "ASYNC_TASK_NOTIFICATION", "SUBAGENT_ASYNC_EXECUTION", "SUBAGENT", "CONTEXT_COMPRESSION", "CONTEXT_INSPECTION", "COLLABORATION_TURN", "COLLABORATION_STEER", "COLLABORATION_NOTIFICATION", "GOAL_CONTINUATION", "SCHEDULE_WAKEUP")),
+    createdTime: nullable({ type: "string", format: "date-time" }),
+  }),
+  AiChatUserSteerBriefEvent: discriminatedObject("type", "user-steer", ["steerMessageId", "query"], {
+    steerMessageId: { type: "string" }, query: { type: "string" },
+    attachments: nullable(arrayOf(ref("MediaAttachment"))),
+    referenceConversations: nullable(arrayOf(ref("ConversationReference"))),
+    executionType: nullable(stringEnum("USER_MESSAGE", "ASYNC_TASK_NOTIFICATION", "SUBAGENT_ASYNC_EXECUTION", "SUBAGENT", "CONTEXT_COMPRESSION", "CONTEXT_INSPECTION", "COLLABORATION_TURN", "COLLABORATION_STEER", "COLLABORATION_NOTIFICATION", "GOAL_CONTINUATION", "SCHEDULE_WAKEUP")),
+    createdTime: nullable({ type: "string", format: "date-time" }),
   }),
   AiChatCompressorContextStartBriefEvent: discriminatedObject("type", "compressor-context-start", [], {}),
   AiChatCompressorContextEndBriefEvent: discriminatedObject("type", "compressor-context-end", [], {}),
@@ -670,7 +677,7 @@ Object.assign(schemas, {
   AiChatManualInterruptBriefEvent: discriminatedObject("type", "manual-interrupt", [], {}),
   AiChatErrorBriefEvent: discriminatedObject("type", "error", ["message"], {
     message: { type: "string" },
-    terminalReason: nullable(stringEnum("COMPLETED", "EXECUTION_ERROR", "INTERRUPTED", "USER_INTERRUPTED", "SYSTEM_INTERRUPTED", "WORKSPACE_COMMIT_FAILED", "EXECUTION_LEASE_EXPIRED", "EXECUTION_DEADLINE_EXCEEDED", "TERMINAL_EVENT_RECONCILED", "TERMINAL_EVENT_MISSING_RECONCILED", "LEGACY_STATE_RECONCILED")),
+    terminalReason: nullable(stringEnum("COMPLETED", "EXECUTION_ERROR", "INTERRUPTED", "USER_INTERRUPTED", "SYSTEM_INTERRUPTED", "WORKSPACE_COMMIT_FAILED", "EXECUTION_LEASE_EXPIRED", "EXECUTION_DEADLINE_EXCEEDED", "TERMINAL_EVENT_RECONCILED", "TERMINAL_EVENT_MISSING_RECONCILED", "LEGACY_STATE_RECONCILED", "STEERED")),
   }),
   AiChatStartBriefEvent: discriminatedObject("type", "start", [], {}),
   AiChatThinkBriefEvent: discriminatedObject("type", "think", ["message"], { message: { type: "string" } }),
@@ -697,6 +704,8 @@ Object.assign(schemas, {
     executionTimeMillis: { type: "integer", format: "int64", minimum: 0 }, totalUsage: ref("Usage"),
     messageContextUsageRatio: nullable({ type: "number", format: "double" }), contextWindowUsage: nullable(ref("ConversationContextUsage")),
     artifacts: arrayOf(ref("ArtifactInfo")), nonFileArtifacts: arrayOf(ref("WorkspaceNonFileArtifact")),
+    conflictPaths: arrayOf({ type: "string" }),
+    createdTime: nullable({ type: "string", format: "date-time" }),
   }),
   UnknownAiChatBriefEvent: objectOf(["type", "rawJson"], {
     type: { type: "string" }, rawJson: { type: "string", contentMediaType: "application/json" },
@@ -710,7 +719,8 @@ const eventKinds = [
   ["think", "AiChatThinkBriefEvent"], ["chat-client-request", "AiChatRequestBriefEvent"], ["chat-client-response", "AiChatResponseBriefEvent"],
   ["message", "AiChatMessageBriefEvent"], ["tool-execution", "AiChatToolExecutionBriefEvent"],
   ["tool-execution-sub-agent-call", "AiChatSubAgentCallBriefEvent"],
-  ["tool-execution-awaiting-user-input", "AiChatAwaitingInputBriefEvent"], ["end", "AiChatEndBriefEvent"],
+  ["tool-execution-awaiting-user-input", "AiChatAwaitingInputBriefEvent"], ["user-steer", "AiChatUserSteerBriefEvent"],
+  ["end", "AiChatEndBriefEvent"],
 ];
 schemas.AiChatBriefEvent = {
   oneOf: [...eventKinds.map(([, name]) => ref(name)), ref("UnknownAiChatBriefEvent")],
@@ -827,7 +837,7 @@ const spec = {
   openapi: "3.1.0",
   info: {
     title: "Lingya Agents OpenAPI",
-    version: "1.0.0",
+    version: "1.1.0",
     description: [
       "本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。",
       "This contract describes the public Lingya Agents channel API for trusted servers. Requests use OPENAPI-HMAC-SHA256-V1 or short-lived channel tokens, and Studio administration endpoints are excluded. The online reference only displays requests and never collects or stores a secret in the browser.",
@@ -987,7 +997,7 @@ add("post", "/events/batch", "getChatEventsBatch", "Events", "201", "AiChatEvent
 add("get", "/conversations/{conversationId}/shares", "listConversationShares", "Conversations", "200", "ConversationShareList", { parameters: [pathParam("conversationId")] });
 add("post", "/conversations/{conversationId}/shares", "createConversationShare", "Conversations", "201", "ConversationShareCreated", { parameters: [pathParam("conversationId")], body: "ConversationShareInput" });
 add("delete", "/conversations/{conversationId}/shares/{shareId}", "revokeConversationShare", "Conversations", "200", "ConversationShareRevoked", { parameters: [pathParam("conversationId"), pathParam("shareId", "int64")] });
-add("post", "/plan/approve", "approvePlan", "Interactions", "201", "OperationResult", { body: "PlanApprovalInput" });
+add("post", "/plan/approve", "approvePlan", "Interactions", "201", "PlanApprovalResult", { body: "PlanApprovalInput" });
 add("get", "/plan/{planId}/status", "getPlanStatus", "Interactions", "200", "PlanStatus", { parameters: [pathParam("planId")] });
 add("get", "/user-input/{questionId}/status", "getUserInputStatus", "Interactions", "200", "UserInputStatus", { parameters: [pathParam("questionId"), queryParam("conversationId", { type: "string" }, true), queryParam("messageId", { type: "string" }, true)] });
 add("post", "/user-input/answer", "answerUserInput", "Interactions", "201", "OperationResult", { body: "UserInputAnswerInput" });
@@ -1056,6 +1066,21 @@ const operationSummaries = {
   getCitationMetadata: "读取引用元数据 / Get citation metadata",
   listWorkspaceArtifacts: "分页查询工作区制品 / List workspace artifacts",
   getWorkspaceFilePreview: "创建工作区文件预览地址 / Create a workspace file preview URL",
+  transcribeSpeech: "转写已上传音频 / Transcribe an uploaded audio file",
+  listConversationSchedules: "查询会话日程 / List conversation schedules",
+  getConversationSchedule: "读取日程详情 / Get a conversation schedule",
+  listConversationScheduleFires: "查询日程触发记录 / List schedule fire history",
+  pauseConversationSchedule: "暂停日程 / Pause a conversation schedule",
+  resumeConversationSchedule: "恢复日程 / Resume a conversation schedule",
+  updateConversationSchedule: "编辑日程 / Update a conversation schedule",
+  cancelConversationSchedule: "取消日程 / Cancel a conversation schedule",
+  listConversationReferenceCandidates: "查询可引用会话 / List referenceable conversations",
+  getConversationExecution: "读取执行状态 / Get conversation execution state",
+  getCollaborationChildConversation: "读取协作子会话 / Get a collaboration child conversation",
+  getCollaborationChildEventsBatch: "批量读取协作子会话事件 / Get collaboration child events in batch",
+  syncCollaborationChildMessages: "增量同步协作子会话消息 / Sync collaboration child messages",
+  updateQueuedMessage: "调整排队消息 / Update a queued message",
+  listWorkspaceFileVersions: "查询工作区文件版本 / List workspace file versions",
 };
 
 updateChannelContract({ spec, schemas, add, pathParam, queryParam, summaries: operationSummaries, guides: operationGuides });

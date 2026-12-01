@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "baseUrl": "https://lingtong.lingya.tech",
   "warning": "Use credentials only on a trusted server. Never expose OPENAPI_SK in a browser or untrusted client.",
   "operations": [
@@ -54,6 +54,19 @@
             }
           ],
           "maxAttachmentCount": 10,
+          "conversationSchedule": {
+            "supported": true
+          },
+          "speech": {
+            "asrConfigId": 1,
+            "provider": "example",
+            "maxDurationMillis": 1,
+            "maxFileSizeBytes": 1,
+            "supportedLanguages": [
+              "example"
+            ]
+          },
+          "asrConfigId": 1,
           "goal": {
             "supported": true,
             "continuationEnabled": true
@@ -130,10 +143,18 @@
             }
           ],
           "planMode": false,
-          "goalMode": false
+          "goalMode": false,
+          "referenceConversations": [
+            {
+              "id": "example",
+              "title": "Quarterly report summary"
+            }
+          ],
+          "conversationGroupId": 1,
+          "clientMessageId": "example"
         },
-        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false\n}",
-        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
       },
       "response": {
         "status": "201",
@@ -180,10 +201,18 @@
             }
           ],
           "planMode": false,
-          "goalMode": false
+          "goalMode": false,
+          "referenceConversations": [
+            {
+              "id": "example",
+              "title": "Quarterly report summary"
+            }
+          ],
+          "conversationGroupId": 1,
+          "clientMessageId": "example"
         },
-        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false\n}",
-        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
       },
       "response": {
         "status": "201",
@@ -298,7 +327,8 @@
               "mimeType": "application/pdf"
             }
           ],
-          "executionType": "USER_MESSAGE"
+          "executionType": "USER_MESSAGE",
+          "createdTime": "2026-01-15T08:00:00Z"
         }
       }
     },
@@ -408,11 +438,11 @@
       "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations",
       "request": {
         "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations",
-        "rawQuery": "current=0&size=30&status=ACTIVE&keyword=quarterly&groupFilter=ALL&groupId=1",
+        "rawQuery": "current=0&size=30&status=ACTIVE&keyword=quarterly&groupFilter=ALL&groupId=1&pinned=true",
         "contentType": "",
         "body": null,
-        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations?current=0&size=30&status=ACTIVE&keyword=quarterly&groupFilter=ALL&groupId=1 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
-        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations\"\nRAW_QUERY=\"current=0&size=30&status=ACTIVE&keyword=quarterly&groupFilter=ALL&groupId=1\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations?current=0&size=30&status=ACTIVE&keyword=quarterly&groupFilter=ALL&groupId=1&pinned=true HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations\"\nRAW_QUERY=\"current=0&size=30&status=ACTIVE&keyword=quarterly&groupFilter=ALL&groupId=1&pinned=true\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
       },
       "response": {
         "status": "200",
@@ -830,6 +860,12 @@
                 ],
                 "executionType": "example",
                 "type": "USER",
+                "referenceConversations": [
+                  {
+                    "id": "example",
+                    "title": "Quarterly report summary"
+                  }
+                ],
                 "metadata": {}
               },
               "inputTokens": 0,
@@ -856,7 +892,10 @@
               "createdTime": "2026-01-15T08:00:00Z",
               "lastUpdateTime": "2026-01-15T08:00:00Z",
               "executionType": "example",
-              "parentMessageId": "example"
+              "parentMessageId": "example",
+              "executionStartedTime": "2026-01-15T08:00:00Z",
+              "terminalTime": "2026-01-15T08:00:00Z",
+              "placement": "STEERING"
             }
           ],
           "page": {
@@ -907,6 +946,12 @@
             ],
             "executionType": "example",
             "type": "USER",
+            "referenceConversations": [
+              {
+                "id": "example",
+                "title": "Quarterly report summary"
+              }
+            ],
             "metadata": {}
           },
           "inputTokens": 0,
@@ -933,7 +978,10 @@
           "createdTime": "2026-01-15T08:00:00Z",
           "lastUpdateTime": "2026-01-15T08:00:00Z",
           "executionType": "example",
-          "parentMessageId": "example"
+          "parentMessageId": "example",
+          "executionStartedTime": "2026-01-15T08:00:00Z",
+          "terminalTime": "2026-01-15T08:00:00Z",
+          "placement": "STEERING"
         }
       }
     },
@@ -1064,6 +1112,12 @@
                 ],
                 "executionType": "example",
                 "type": "USER",
+                "referenceConversations": [
+                  {
+                    "id": "example",
+                    "title": "Quarterly report summary"
+                  }
+                ],
                 "metadata": {}
               },
               "inputTokens": 0,
@@ -1090,7 +1144,10 @@
               "createdTime": "2026-01-15T08:00:00Z",
               "lastUpdateTime": "2026-01-15T08:00:00Z",
               "executionType": "example",
-              "parentMessageId": "example"
+              "parentMessageId": "example",
+              "executionStartedTime": "2026-01-15T08:00:00Z",
+              "terminalTime": "2026-01-15T08:00:00Z",
+              "placement": "STEERING"
             }
           ],
           "nextMessageId": "example",
@@ -1185,7 +1242,8 @@
               "startedTime": "2026-01-15T08:00:00Z",
               "completedTime": "2026-01-15T08:00:00Z",
               "lastUpdateTime": "2026-01-15T08:00:00Z",
-              "cancellable": true
+              "cancellable": true,
+              "kind": "ASYNC_SUBAGENT"
             }
           ],
           "page": {
@@ -1235,7 +1293,8 @@
               "startedTime": "2026-01-15T08:00:00Z",
               "completedTime": "2026-01-15T08:00:00Z",
               "lastUpdateTime": "2026-01-15T08:00:00Z",
-              "cancellable": true
+              "cancellable": true,
+              "kind": "ASYNC_SUBAGENT"
             }
           ],
           "changedTasks": [
@@ -1258,12 +1317,29 @@
               "startedTime": "2026-01-15T08:00:00Z",
               "completedTime": "2026-01-15T08:00:00Z",
               "lastUpdateTime": "2026-01-15T08:00:00Z",
-              "cancellable": true
+              "cancellable": true,
+              "kind": "ASYNC_SUBAGENT"
             }
           ],
           "nextCursor": "example",
           "pollingRequired": true,
-          "hasUnreadTerminalResults": true
+          "hasUnreadTerminalResults": true,
+          "collaborationChildren": [
+            {
+              "kind": "ASYNC_SUBAGENT",
+              "agentId": "example",
+              "parentConversationId": "example",
+              "title": "Quarterly report summary",
+              "lifecycle": "OPEN",
+              "dispatchPaused": true,
+              "pauseReason": "MANUAL_INTERRUPT",
+              "executionState": "IDLE",
+              "queuedMessageCount": 1,
+              "latestRunId": "example",
+              "lastUpdateTime": "2026-01-15T08:00:00Z"
+            }
+          ],
+          "collaborationPollingRequired": true
         }
       }
     },
@@ -1304,7 +1380,8 @@
           "startedTime": "2026-01-15T08:00:00Z",
           "completedTime": "2026-01-15T08:00:00Z",
           "lastUpdateTime": "2026-01-15T08:00:00Z",
-          "cancellable": true
+          "cancellable": true,
+          "kind": "ASYNC_SUBAGENT"
         }
       }
     },
@@ -1345,7 +1422,8 @@
           "startedTime": "2026-01-15T08:00:00Z",
           "completedTime": "2026-01-15T08:00:00Z",
           "lastUpdateTime": "2026-01-15T08:00:00Z",
-          "cancellable": true
+          "cancellable": true,
+          "kind": "ASYNC_SUBAGENT"
         }
       }
     },
@@ -1387,7 +1465,8 @@
             "startedTime": "2026-01-15T08:00:00Z",
             "completedTime": "2026-01-15T08:00:00Z",
             "lastUpdateTime": "2026-01-15T08:00:00Z",
-            "cancellable": true
+            "cancellable": true,
+            "kind": "ASYNC_SUBAGENT"
           },
           "resultText": "example",
           "artifacts": [
@@ -1460,6 +1539,12 @@
             ],
             "executionType": "example",
             "type": "USER",
+            "referenceConversations": [
+              {
+                "id": "example",
+                "title": "Quarterly report summary"
+              }
+            ],
             "metadata": {}
           },
           "inputTokens": 0,
@@ -1486,7 +1571,91 @@
           "createdTime": "2026-01-15T08:00:00Z",
           "lastUpdateTime": "2026-01-15T08:00:00Z",
           "executionType": "example",
-          "parentMessageId": "example"
+          "parentMessageId": "example",
+          "executionStartedTime": "2026-01-15T08:00:00Z",
+          "terminalTime": "2026-01-15T08:00:00Z",
+          "placement": "STEERING"
+        }
+      }
+    },
+    {
+      "operationId": "updateQueuedMessage",
+      "group": "Messages",
+      "method": "PATCH",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/messages/{messageId}/queue",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/messages/message-demo-001/queue",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "action": "STEER"
+        },
+        "rawHttp": "PATCH /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/messages/message-demo-001/queue HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"action\": \"STEER\"\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/messages/message-demo-001/queue\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"action\": \"STEER\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method PATCH --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request PATCH \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "messageId": "message-demo-001",
+          "userMessage": {
+            "text": "example",
+            "multimodalAttachments": [
+              {
+                "fileName": "quarterly-report.pdf",
+                "mimeType": "application/pdf",
+                "data": "example"
+              }
+            ],
+            "attachments": [
+              {
+                "fileId": 1001,
+                "path": "reports/quarterly-report.pdf",
+                "fileSize": 0,
+                "fileName": "quarterly-report.pdf",
+                "mimeType": "application/pdf"
+              }
+            ],
+            "executionType": "example",
+            "type": "USER",
+            "referenceConversations": [
+              {
+                "id": "example",
+                "title": "Quarterly report summary"
+              }
+            ],
+            "metadata": {}
+          },
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "totalTokens": 0,
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0,
+            "inputTokenBreakdown": {
+              "observedInputTokens": 0,
+              "uncachedInputTokens": 0,
+              "cachedInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "reasoningTokens": 0,
+            "cacheHitRate": 1,
+            "inputBreakdownCoverageRate": 1
+          },
+          "executionTimeMillis": 0,
+          "processingSteps": 0,
+          "totalToolCalls": 0,
+          "status": "COMPLETED",
+          "createdTime": "2026-01-15T08:00:00Z",
+          "lastUpdateTime": "2026-01-15T08:00:00Z",
+          "executionType": "example",
+          "parentMessageId": "example",
+          "executionStartedTime": "2026-01-15T08:00:00Z",
+          "terminalTime": "2026-01-15T08:00:00Z",
+          "placement": "STEERING"
         }
       }
     },
@@ -1522,7 +1691,8 @@
                   "mimeType": "application/pdf"
                 }
               ],
-              "executionType": "USER_MESSAGE"
+              "executionType": "USER_MESSAGE",
+              "createdTime": "2026-01-15T08:00:00Z"
             }
           ]
         }
@@ -1568,7 +1738,8 @@
                       "mimeType": "application/pdf"
                     }
                   ],
-                  "executionType": "USER_MESSAGE"
+                  "executionType": "USER_MESSAGE",
+                  "createdTime": "2026-01-15T08:00:00Z"
                 }
               ]
             }
@@ -1606,8 +1777,7 @@
           "application/json"
         ],
         "body": {
-          "success": true,
-          "message": "Example response"
+          "success": true
         }
       }
     },
@@ -1710,10 +1880,11 @@
           "module": "ai-chat-attachments",
           "contentMd5": "1B2M2Y8AsgTpgAmY7PhCfg==",
           "fileId": 1001,
-          "sizeBytes": 248832
+          "sizeBytes": 248832,
+          "metadata": {}
         },
-        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/files/pre-signed-url/write HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"fileName\": \"quarterly-report.pdf\",\n  \"module\": \"ai-chat-attachments\",\n  \"contentMd5\": \"1B2M2Y8AsgTpgAmY7PhCfg==\",\n  \"fileId\": 1001,\n  \"sizeBytes\": 248832\n}",
-        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/files/pre-signed-url/write\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"fileName\": \"quarterly-report.pdf\",\n  \"module\": \"ai-chat-attachments\",\n  \"contentMd5\": \"1B2M2Y8AsgTpgAmY7PhCfg==\",\n  \"fileId\": 1001,\n  \"sizeBytes\": 248832\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/files/pre-signed-url/write HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"fileName\": \"quarterly-report.pdf\",\n  \"module\": \"ai-chat-attachments\",\n  \"contentMd5\": \"1B2M2Y8AsgTpgAmY7PhCfg==\",\n  \"fileId\": 1001,\n  \"sizeBytes\": 248832,\n  \"metadata\": {}\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/files/pre-signed-url/write\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"fileName\": \"quarterly-report.pdf\",\n  \"module\": \"ai-chat-attachments\",\n  \"contentMd5\": \"1B2M2Y8AsgTpgAmY7PhCfg==\",\n  \"fileId\": 1001,\n  \"sizeBytes\": 248832,\n  \"metadata\": {}\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
       },
       "response": {
         "status": "201",
@@ -1949,7 +2120,9 @@
                 "size": 0,
                 "fileName": "quarterly-report.pdf",
                 "mimeType": "application/pdf",
-                "lastUpdateTime": "2026-01-15T08:00:00Z"
+                "lastUpdateTime": "2026-01-15T08:00:00Z",
+                "contentMd5": "1B2M2Y8AsgTpgAmY7PhCfg==",
+                "contentSha256": "example"
               }
             ],
             "page": {
@@ -2202,6 +2375,12 @@
                 ],
                 "executionType": "example",
                 "type": "USER",
+                "referenceConversations": [
+                  {
+                    "id": "example",
+                    "title": "Quarterly report summary"
+                  }
+                ],
                 "metadata": {}
               },
               "inputTokens": 0,
@@ -2228,7 +2407,10 @@
               "createdTime": "2026-01-15T08:00:00Z",
               "lastUpdateTime": "2026-01-15T08:00:00Z",
               "executionType": "example",
-              "parentMessageId": "example"
+              "parentMessageId": "example",
+              "executionStartedTime": "2026-01-15T08:00:00Z",
+              "terminalTime": "2026-01-15T08:00:00Z",
+              "placement": "STEERING"
             }
           ],
           "nextMessageId": "example",
@@ -2483,6 +2665,747 @@
           "completionMessage": "example",
           "statusVersion": 1,
           "nextExecutionDueTime": "2026-01-15T08:00:00Z"
+        }
+      }
+    },
+    {
+      "operationId": "transcribeSpeech",
+      "group": "Chat",
+      "method": "POST",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/speech/transcriptions",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/speech/transcriptions",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "fileId": 1001,
+          "asrConfigId": 1,
+          "clientRequestId": "example",
+          "audio": {
+            "format": "WAV_PCM16",
+            "channels": 1,
+            "sampleRateHz": 1,
+            "durationMillis": 0,
+            "sizeBytes": 248832
+          },
+          "language": "AUTO",
+          "waitMillis": 0
+        },
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/speech/transcriptions HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"fileId\": 1001,\n  \"asrConfigId\": 1,\n  \"clientRequestId\": \"example\",\n  \"audio\": {\n    \"format\": \"WAV_PCM16\",\n    \"channels\": 1,\n    \"sampleRateHz\": 1,\n    \"durationMillis\": 0,\n    \"sizeBytes\": 248832\n  },\n  \"language\": \"AUTO\",\n  \"waitMillis\": 0\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/speech/transcriptions\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"fileId\": 1001,\n  \"asrConfigId\": 1,\n  \"clientRequestId\": \"example\",\n  \"audio\": {\n    \"format\": \"WAV_PCM16\",\n    \"channels\": 1,\n    \"sampleRateHz\": 1,\n    \"durationMillis\": 0,\n    \"sizeBytes\": 248832\n  },\n  \"language\": \"AUTO\",\n  \"waitMillis\": 0\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "201",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "taskId": "example",
+          "state": "RUNNING",
+          "text": "example",
+          "durationMillis": 1,
+          "provider": "ONNX_SENSEVOICE",
+          "failureCode": "example",
+          "failureMessage": "example"
+        }
+      }
+    },
+    {
+      "operationId": "listConversationSchedules",
+      "group": "Conversations",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules",
+        "rawQuery": "page=0&size=20&includeTerminal=false",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules?page=0&size=20&includeTerminal=false HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/schedules\"\nRAW_QUERY=\"page=0&size=20&includeTerminal=false\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "items": [
+            {
+              "scheduleUk": "example",
+              "kind": "ONCE",
+              "status": "ENABLED",
+              "title": "Quarterly report summary",
+              "prompt": "example",
+              "fireAt": "example",
+              "cron": "example",
+              "zone": "example",
+              "nextFireTime": "2026-01-15T08:00:00Z",
+              "lastFireTime": "2026-01-15T08:00:00Z",
+              "pausedTime": "2026-01-15T08:00:00Z",
+              "cancelledTime": "2026-01-15T08:00:00Z",
+              "revision": 1,
+              "createdTime": "2026-01-15T08:00:00Z",
+              "lastUpdateTime": "2026-01-15T08:00:00Z",
+              "lastFire": {
+                "fireUk": "example",
+                "scheduledFireTime": "2026-01-15T08:00:00Z",
+                "lateSeconds": 1,
+                "wakeMode": "IN_CONTEXT",
+                "wakeModeSource": "INITIAL",
+                "wakeDeliveredTime": "2026-01-15T08:00:00Z",
+                "status": "PENDING",
+                "errorMessage": "example",
+                "createdTime": "2026-01-15T08:00:00Z"
+              },
+              "missedTime": "2026-01-15T08:00:00Z"
+            }
+          ],
+          "page": 1,
+          "size": 1,
+          "hasNext": true
+        }
+      }
+    },
+    {
+      "operationId": "getConversationSchedule",
+      "group": "Conversations",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk",
+        "rawQuery": "",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/schedules/scheduleUk\"\nRAW_QUERY=\"\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "scheduleUk": "example",
+          "kind": "ONCE",
+          "status": "ENABLED",
+          "title": "Quarterly report summary",
+          "prompt": "example",
+          "fireAt": "example",
+          "cron": "example",
+          "zone": "example",
+          "nextFireTime": "2026-01-15T08:00:00Z",
+          "lastFireTime": "2026-01-15T08:00:00Z",
+          "pausedTime": "2026-01-15T08:00:00Z",
+          "cancelledTime": "2026-01-15T08:00:00Z",
+          "revision": 1,
+          "createdTime": "2026-01-15T08:00:00Z",
+          "lastUpdateTime": "2026-01-15T08:00:00Z",
+          "lastFire": {
+            "fireUk": "example",
+            "scheduledFireTime": "2026-01-15T08:00:00Z",
+            "lateSeconds": 1,
+            "wakeMode": "IN_CONTEXT",
+            "wakeModeSource": "INITIAL",
+            "wakeDeliveredTime": "2026-01-15T08:00:00Z",
+            "status": "PENDING",
+            "errorMessage": "example",
+            "createdTime": "2026-01-15T08:00:00Z"
+          },
+          "missedTime": "2026-01-15T08:00:00Z"
+        }
+      }
+    },
+    {
+      "operationId": "updateConversationSchedule",
+      "group": "Conversations",
+      "method": "PATCH",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "expectedRevision": 1,
+          "title": "Quarterly report summary",
+          "prompt": "example",
+          "fireAt": "example",
+          "cron": "example"
+        },
+        "rawHttp": "PATCH /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"expectedRevision\": 1,\n  \"title\": \"Quarterly report summary\",\n  \"prompt\": \"example\",\n  \"fireAt\": \"example\",\n  \"cron\": \"example\"\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/schedules/scheduleUk\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"expectedRevision\": 1,\n  \"title\": \"Quarterly report summary\",\n  \"prompt\": \"example\",\n  \"fireAt\": \"example\",\n  \"cron\": \"example\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method PATCH --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request PATCH \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "scheduleUk": "example",
+          "kind": "ONCE",
+          "status": "ENABLED",
+          "title": "Quarterly report summary",
+          "prompt": "example",
+          "fireAt": "example",
+          "cron": "example",
+          "zone": "example",
+          "nextFireTime": "2026-01-15T08:00:00Z",
+          "lastFireTime": "2026-01-15T08:00:00Z",
+          "pausedTime": "2026-01-15T08:00:00Z",
+          "cancelledTime": "2026-01-15T08:00:00Z",
+          "revision": 1,
+          "createdTime": "2026-01-15T08:00:00Z",
+          "lastUpdateTime": "2026-01-15T08:00:00Z",
+          "lastFire": {
+            "fireUk": "example",
+            "scheduledFireTime": "2026-01-15T08:00:00Z",
+            "lateSeconds": 1,
+            "wakeMode": "IN_CONTEXT",
+            "wakeModeSource": "INITIAL",
+            "wakeDeliveredTime": "2026-01-15T08:00:00Z",
+            "status": "PENDING",
+            "errorMessage": "example",
+            "createdTime": "2026-01-15T08:00:00Z"
+          },
+          "missedTime": "2026-01-15T08:00:00Z"
+        }
+      }
+    },
+    {
+      "operationId": "listConversationScheduleFires",
+      "group": "Conversations",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/fires",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/fires",
+        "rawQuery": "page=0&size=20",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/fires?page=0&size=20 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/schedules/scheduleUk/fires\"\nRAW_QUERY=\"page=0&size=20\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "items": [
+            {
+              "fireUk": "example",
+              "scheduledFireTime": "2026-01-15T08:00:00Z",
+              "lateSeconds": 1,
+              "wakeMode": "IN_CONTEXT",
+              "wakeModeSource": "INITIAL",
+              "wakeDeliveredTime": "2026-01-15T08:00:00Z",
+              "status": "PENDING",
+              "errorMessage": "example",
+              "createdTime": "2026-01-15T08:00:00Z"
+            }
+          ],
+          "page": 1,
+          "size": 1,
+          "hasNext": true
+        }
+      }
+    },
+    {
+      "operationId": "pauseConversationSchedule",
+      "group": "Conversations",
+      "method": "POST",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/pause",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/pause",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "reason": "example",
+          "expectedRevision": 1
+        },
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/pause HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"reason\": \"example\",\n  \"expectedRevision\": 1\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/schedules/scheduleUk/pause\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"reason\": \"example\",\n  \"expectedRevision\": 1\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "201",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "scheduleUk": "example",
+          "kind": "ONCE",
+          "status": "ENABLED",
+          "title": "Quarterly report summary",
+          "prompt": "example",
+          "fireAt": "example",
+          "cron": "example",
+          "zone": "example",
+          "nextFireTime": "2026-01-15T08:00:00Z",
+          "lastFireTime": "2026-01-15T08:00:00Z",
+          "pausedTime": "2026-01-15T08:00:00Z",
+          "cancelledTime": "2026-01-15T08:00:00Z",
+          "revision": 1,
+          "createdTime": "2026-01-15T08:00:00Z",
+          "lastUpdateTime": "2026-01-15T08:00:00Z",
+          "lastFire": {
+            "fireUk": "example",
+            "scheduledFireTime": "2026-01-15T08:00:00Z",
+            "lateSeconds": 1,
+            "wakeMode": "IN_CONTEXT",
+            "wakeModeSource": "INITIAL",
+            "wakeDeliveredTime": "2026-01-15T08:00:00Z",
+            "status": "PENDING",
+            "errorMessage": "example",
+            "createdTime": "2026-01-15T08:00:00Z"
+          },
+          "missedTime": "2026-01-15T08:00:00Z"
+        }
+      }
+    },
+    {
+      "operationId": "resumeConversationSchedule",
+      "group": "Conversations",
+      "method": "POST",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/resume",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/resume",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "expectedRevision": 1
+        },
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/resume HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"expectedRevision\": 1\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/schedules/scheduleUk/resume\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"expectedRevision\": 1\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "201",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "scheduleUk": "example",
+          "kind": "ONCE",
+          "status": "ENABLED",
+          "title": "Quarterly report summary",
+          "prompt": "example",
+          "fireAt": "example",
+          "cron": "example",
+          "zone": "example",
+          "nextFireTime": "2026-01-15T08:00:00Z",
+          "lastFireTime": "2026-01-15T08:00:00Z",
+          "pausedTime": "2026-01-15T08:00:00Z",
+          "cancelledTime": "2026-01-15T08:00:00Z",
+          "revision": 1,
+          "createdTime": "2026-01-15T08:00:00Z",
+          "lastUpdateTime": "2026-01-15T08:00:00Z",
+          "lastFire": {
+            "fireUk": "example",
+            "scheduledFireTime": "2026-01-15T08:00:00Z",
+            "lateSeconds": 1,
+            "wakeMode": "IN_CONTEXT",
+            "wakeModeSource": "INITIAL",
+            "wakeDeliveredTime": "2026-01-15T08:00:00Z",
+            "status": "PENDING",
+            "errorMessage": "example",
+            "createdTime": "2026-01-15T08:00:00Z"
+          },
+          "missedTime": "2026-01-15T08:00:00Z"
+        }
+      }
+    },
+    {
+      "operationId": "cancelConversationSchedule",
+      "group": "Conversations",
+      "method": "POST",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/schedules/{scheduleUk}/cancel",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/cancel",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "reason": "example",
+          "expectedRevision": 1
+        },
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/schedules/scheduleUk/cancel HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"reason\": \"example\",\n  \"expectedRevision\": 1\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/schedules/scheduleUk/cancel\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"reason\": \"example\",\n  \"expectedRevision\": 1\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "201",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "scheduleUk": "example",
+          "kind": "ONCE",
+          "status": "ENABLED",
+          "title": "Quarterly report summary",
+          "prompt": "example",
+          "fireAt": "example",
+          "cron": "example",
+          "zone": "example",
+          "nextFireTime": "2026-01-15T08:00:00Z",
+          "lastFireTime": "2026-01-15T08:00:00Z",
+          "pausedTime": "2026-01-15T08:00:00Z",
+          "cancelledTime": "2026-01-15T08:00:00Z",
+          "revision": 1,
+          "createdTime": "2026-01-15T08:00:00Z",
+          "lastUpdateTime": "2026-01-15T08:00:00Z",
+          "lastFire": {
+            "fireUk": "example",
+            "scheduledFireTime": "2026-01-15T08:00:00Z",
+            "lateSeconds": 1,
+            "wakeMode": "IN_CONTEXT",
+            "wakeModeSource": "INITIAL",
+            "wakeDeliveredTime": "2026-01-15T08:00:00Z",
+            "status": "PENDING",
+            "errorMessage": "example",
+            "createdTime": "2026-01-15T08:00:00Z"
+          },
+          "missedTime": "2026-01-15T08:00:00Z"
+        }
+      }
+    },
+    {
+      "operationId": "listConversationReferenceCandidates",
+      "group": "Conversations",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversation-reference-candidates",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversation-reference-candidates",
+        "rawQuery": "currentConversationId=example&query=Summarize%20the%20quarterly%20report&limit=20",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversation-reference-candidates?currentConversationId=example&query=Summarize%20the%20quarterly%20report&limit=20 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversation-reference-candidates\"\nRAW_QUERY=\"currentConversationId=example&query=Summarize%20the%20quarterly%20report&limit=20\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "records": [
+            {
+              "conversationId": "conversation-demo-001",
+              "title": "Quarterly report summary",
+              "messageCount": 1,
+              "lastUpdateTime": "2026-01-15T08:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "operationId": "getConversationExecution",
+      "group": "Conversations",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/execution",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/execution",
+        "rawQuery": "",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/execution HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/execution\"\nRAW_QUERY=\"\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "state": "IDLE",
+          "epoch": 1,
+          "messageId": "message-demo-001",
+          "userActionRequired": true,
+          "userActionToolName": "example",
+          "terminalReason": "example",
+          "heartbeatTime": "2026-01-15T08:00:00Z"
+        }
+      }
+    },
+    {
+      "operationId": "getCollaborationChildConversation",
+      "group": "Messages",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/collaboration/children/{childConversationId}",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId",
+        "rawQuery": "current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId?current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/collaboration/children/childConversationId\"\nRAW_QUERY=\"current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "child": {
+            "kind": "ASYNC_SUBAGENT",
+            "agentId": "example",
+            "parentConversationId": "example",
+            "title": "Quarterly report summary",
+            "lifecycle": "OPEN",
+            "dispatchPaused": true,
+            "pauseReason": "MANUAL_INTERRUPT",
+            "executionState": "IDLE",
+            "queuedMessageCount": 1,
+            "latestRunId": "example",
+            "lastUpdateTime": "2026-01-15T08:00:00Z"
+          },
+          "messages": {
+            "records": [
+              {
+                "messageId": "message-demo-001",
+                "userMessage": {
+                  "text": "example",
+                  "multimodalAttachments": [
+                    {
+                      "fileName": "quarterly-report.pdf",
+                      "mimeType": "application/pdf",
+                      "data": "example"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "fileId": 1001,
+                      "path": "reports/quarterly-report.pdf",
+                      "fileSize": 0,
+                      "fileName": "quarterly-report.pdf",
+                      "mimeType": "application/pdf"
+                    }
+                  ],
+                  "executionType": "example",
+                  "type": "USER",
+                  "referenceConversations": [
+                    {
+                      "id": "example",
+                      "title": "Quarterly report summary"
+                    }
+                  ],
+                  "metadata": {}
+                },
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "totalTokens": 0,
+                "usage": {
+                  "inputTokens": 0,
+                  "outputTokens": 0,
+                  "totalTokens": 0,
+                  "inputTokenBreakdown": {
+                    "observedInputTokens": 0,
+                    "uncachedInputTokens": 0,
+                    "cachedInputTokens": 0,
+                    "cacheCreationInputTokens": 0
+                  },
+                  "reasoningTokens": 0,
+                  "cacheHitRate": 1,
+                  "inputBreakdownCoverageRate": 1
+                },
+                "executionTimeMillis": 0,
+                "processingSteps": 0,
+                "totalToolCalls": 0,
+                "status": "COMPLETED",
+                "createdTime": "2026-01-15T08:00:00Z",
+                "lastUpdateTime": "2026-01-15T08:00:00Z",
+                "executionType": "example",
+                "parentMessageId": "example",
+                "executionStartedTime": "2026-01-15T08:00:00Z",
+                "terminalTime": "2026-01-15T08:00:00Z",
+                "placement": "STEERING"
+              }
+            ],
+            "page": {
+              "current": 0,
+              "size": 0,
+              "total": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "operationId": "getCollaborationChildEventsBatch",
+      "group": "Messages",
+      "method": "POST",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId/events/batch",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "conversationId": "conversation-demo-001",
+          "messageIds": [
+            "example"
+          ]
+        },
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId/events/batch HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageIds\": [\n    \"example\"\n  ]\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/collaboration/children/childConversationId/events/batch\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageIds\": [\n    \"example\"\n  ]\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "201",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "records": [
+            {
+              "messageId": "message-demo-001",
+              "events": [
+                {
+                  "type": "user-query",
+                  "query": "Summarize the quarterly report",
+                  "attachments": [
+                    {
+                      "fileId": 1001,
+                      "path": "reports/quarterly-report.pdf",
+                      "fileSize": 0,
+                      "fileName": "quarterly-report.pdf",
+                      "mimeType": "application/pdf"
+                    }
+                  ],
+                  "executionType": "USER_MESSAGE",
+                  "createdTime": "2026-01-15T08:00:00Z"
+                }
+              ]
+            }
+          ],
+          "skipped": [
+            {
+              "messageId": "message-demo-001",
+              "reason": "example"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "operationId": "syncCollaborationChildMessages",
+      "group": "Messages",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId/messages/sync",
+        "rawQuery": "afterMessageId=example&size=50",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId/messages/sync?afterMessageId=example&size=50 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/collaboration/children/childConversationId/messages/sync\"\nRAW_QUERY=\"afterMessageId=example&size=50\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "messages": [
+            {
+              "messageId": "message-demo-001",
+              "userMessage": {
+                "text": "example",
+                "multimodalAttachments": [
+                  {
+                    "fileName": "quarterly-report.pdf",
+                    "mimeType": "application/pdf",
+                    "data": "example"
+                  }
+                ],
+                "attachments": [
+                  {
+                    "fileId": 1001,
+                    "path": "reports/quarterly-report.pdf",
+                    "fileSize": 0,
+                    "fileName": "quarterly-report.pdf",
+                    "mimeType": "application/pdf"
+                  }
+                ],
+                "executionType": "example",
+                "type": "USER",
+                "referenceConversations": [
+                  {
+                    "id": "example",
+                    "title": "Quarterly report summary"
+                  }
+                ],
+                "metadata": {}
+              },
+              "inputTokens": 0,
+              "outputTokens": 0,
+              "totalTokens": 0,
+              "usage": {
+                "inputTokens": 0,
+                "outputTokens": 0,
+                "totalTokens": 0,
+                "inputTokenBreakdown": {
+                  "observedInputTokens": 0,
+                  "uncachedInputTokens": 0,
+                  "cachedInputTokens": 0,
+                  "cacheCreationInputTokens": 0
+                },
+                "reasoningTokens": 0,
+                "cacheHitRate": 1,
+                "inputBreakdownCoverageRate": 1
+              },
+              "executionTimeMillis": 0,
+              "processingSteps": 0,
+              "totalToolCalls": 0,
+              "status": "COMPLETED",
+              "createdTime": "2026-01-15T08:00:00Z",
+              "lastUpdateTime": "2026-01-15T08:00:00Z",
+              "executionType": "example",
+              "parentMessageId": "example",
+              "executionStartedTime": "2026-01-15T08:00:00Z",
+              "terminalTime": "2026-01-15T08:00:00Z",
+              "placement": "STEERING"
+            }
+          ],
+          "nextMessageId": "example",
+          "hasMore": true
+        }
+      }
+    },
+    {
+      "operationId": "listWorkspaceFileVersions",
+      "group": "Workspace",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/workspace/files/versions",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/workspace/files/versions",
+        "rawQuery": "current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&path=reports%2Fquarterly-report.pdf&includeDeleted=true",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/workspace/files/versions?current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&path=reports%2Fquarterly-report.pdf&includeDeleted=true HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/workspace/files/versions\"\nRAW_QUERY=\"current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&path=reports%2Fquarterly-report.pdf&includeDeleted=true\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "records": [
+            {
+              "fileId": 1001,
+              "workspaceVersionId": "example",
+              "versionNumber": 1,
+              "changeType": "CREATE",
+              "size": 1,
+              "fileName": "quarterly-report.pdf",
+              "mimeType": "application/pdf",
+              "contentMd5": "1B2M2Y8AsgTpgAmY7PhCfg==",
+              "contentSha256": "example",
+              "committedTime": "2026-01-15T08:00:00Z",
+              "sourceMessageId": "example",
+              "sourceConversationId": "example",
+              "lastToolCallId": "example"
+            }
+          ],
+          "page": {
+            "current": 0,
+            "size": 0,
+            "total": 0
+          }
         }
       }
     }
