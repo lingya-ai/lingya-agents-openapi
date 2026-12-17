@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lingya Agents OpenAPI
-  version: 1.1.0
+  version: 1.2.0
   description: |-
     本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。
 
@@ -192,6 +192,12 @@ paths:
                   supportedLanguages:
                     - example
                 asrConfigId: 1
+                imageToolsetCapabilities:
+                  enabled: true
+                  canReferenceEdit: true
+                  maxReferenceImages: 0
+                  regionEditStrategy: DISABLED
+                  supportsLockRegion: true
                 goal:
                   supported: true
                   continuationEnabled: true
@@ -311,6 +317,12 @@ paths:
                   frequencyPenalty: -2
                   presencePenalty: -2
                 planMode: false
+                imageToolsetCapabilities:
+                  enabled: true
+                  canReferenceEdit: true
+                  maxReferenceImages: 0
+                  regionEditStrategy: DISABLED
+                  supportsLockRegion: true
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -454,6 +466,32 @@ paths:
                   title: Quarterly report summary
               conversationGroupId: 1
               clientMessageId: example
+              imageEditIntents:
+                - sourcePath: example
+                  sourceFileId: 1
+                  editMode: REFERENCE_EDIT
+                  maskBoxes:
+                    - x: 0
+                      y: 0
+                      width: 0
+                      height: 0
+                  maskFileId: 1
+              clientTools:
+                - name: form_patch_fields
+                  description: Apply RFC 6902 JSON Patch operations to the host form.
+                  inputSchema:
+                    type: object
+                    properties:
+                      amount:
+                        type: number
+                  readOnly: false
+                  timeoutSeconds: 60
+              clientContext:
+                type: form
+                revision: v1
+                summary: Expense claim draft
+                state:
+                  amount: 500
         description: 创建会话并提交消息 / Create a conversation and submit a message 的 JSON 请求参数。 / JSON request parameters for createChat.
       description: |-
         ### 使用场景
@@ -529,7 +567,47 @@ paths:
                 }
               ],
               "conversationGroupId": 1,
-              "clientMessageId": "example"
+              "clientMessageId": "example",
+              "imageEditIntents": [
+                {
+                  "sourcePath": "example",
+                  "sourceFileId": 1,
+                  "editMode": "REFERENCE_EDIT",
+                  "maskBoxes": [
+                    {
+                      "x": 0,
+                      "y": 0,
+                      "width": 0,
+                      "height": 0
+                    }
+                  ],
+                  "maskFileId": 1
+                }
+              ],
+              "clientTools": [
+                {
+                  "name": "form_patch_fields",
+                  "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "readOnly": false,
+                  "timeoutSeconds": 60
+                }
+              ],
+              "clientContext": {
+                "type": "form",
+                "revision": "v1",
+                "summary": "Expense claim draft",
+                "state": {
+                  "amount": 500
+                }
+              }
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -571,7 +649,47 @@ paths:
                 }
               ],
               "conversationGroupId": 1,
-              "clientMessageId": "example"
+              "clientMessageId": "example",
+              "imageEditIntents": [
+                {
+                  "sourcePath": "example",
+                  "sourceFileId": 1,
+                  "editMode": "REFERENCE_EDIT",
+                  "maskBoxes": [
+                    {
+                      "x": 0,
+                      "y": 0,
+                      "width": 0,
+                      "height": 0
+                    }
+                  ],
+                  "maskFileId": 1
+                }
+              ],
+              "clientTools": [
+                {
+                  "name": "form_patch_fields",
+                  "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "readOnly": false,
+                  "timeoutSeconds": 60
+                }
+              ],
+              "clientContext": {
+                "type": "form",
+                "revision": "v1",
+                "summary": "Expense claim draft",
+                "state": {
+                  "amount": 500
+                }
+              }
             }
             JSON
             )
@@ -665,6 +783,32 @@ paths:
                   title: Quarterly report summary
               conversationGroupId: 1
               clientMessageId: example
+              imageEditIntents:
+                - sourcePath: example
+                  sourceFileId: 1
+                  editMode: REFERENCE_EDIT
+                  maskBoxes:
+                    - x: 0
+                      y: 0
+                      width: 0
+                      height: 0
+                  maskFileId: 1
+              clientTools:
+                - name: form_patch_fields
+                  description: Apply RFC 6902 JSON Patch operations to the host form.
+                  inputSchema:
+                    type: object
+                    properties:
+                      amount:
+                        type: number
+                  readOnly: false
+                  timeoutSeconds: 60
+              clientContext:
+                type: form
+                revision: v1
+                summary: Expense claim draft
+                state:
+                  amount: 500
         description: 向已有会话提交消息 / Submit a message to an existing conversation 的 JSON 请求参数。 / JSON request parameters for continueChat.
       description: |-
         ### 使用场景
@@ -740,7 +884,47 @@ paths:
                 }
               ],
               "conversationGroupId": 1,
-              "clientMessageId": "example"
+              "clientMessageId": "example",
+              "imageEditIntents": [
+                {
+                  "sourcePath": "example",
+                  "sourceFileId": 1,
+                  "editMode": "REFERENCE_EDIT",
+                  "maskBoxes": [
+                    {
+                      "x": 0,
+                      "y": 0,
+                      "width": 0,
+                      "height": 0
+                    }
+                  ],
+                  "maskFileId": 1
+                }
+              ],
+              "clientTools": [
+                {
+                  "name": "form_patch_fields",
+                  "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "readOnly": false,
+                  "timeoutSeconds": 60
+                }
+              ],
+              "clientContext": {
+                "type": "form",
+                "revision": "v1",
+                "summary": "Expense claim draft",
+                "state": {
+                  "amount": 500
+                }
+              }
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -782,7 +966,47 @@ paths:
                 }
               ],
               "conversationGroupId": 1,
-              "clientMessageId": "example"
+              "clientMessageId": "example",
+              "imageEditIntents": [
+                {
+                  "sourcePath": "example",
+                  "sourceFileId": 1,
+                  "editMode": "REFERENCE_EDIT",
+                  "maskBoxes": [
+                    {
+                      "x": 0,
+                      "y": 0,
+                      "width": 0,
+                      "height": 0
+                    }
+                  ],
+                  "maskFileId": 1
+                }
+              ],
+              "clientTools": [
+                {
+                  "name": "form_patch_fields",
+                  "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "readOnly": false,
+                  "timeoutSeconds": 60
+                }
+              ],
+              "clientContext": {
+                "type": "form",
+                "revision": "v1",
+                "summary": "Expense claim draft",
+                "state": {
+                  "amount": 500
+                }
+              }
             }
             JSON
             )
@@ -1068,6 +1292,23 @@ paths:
                     fileSize: 0
                     fileName: quarterly-report.pdf
                     mimeType: application/pdf
+                imageEditIntents:
+                  - sourcePath: example
+                    sourceFileId: 1
+                    resolvedSourceFileId: 1
+                    sourceFileName: example
+                    sourceMimeType: example
+                    sourceFileSize: 0
+                    editMode: REPAINT_SELECTED
+                    maskBoxes:
+                      - x: 0
+                        y: 0
+                        width: 0
+                        height: 0
+                    maskFileId: 1
+                    maskPath: example
+                    maskFileName: example
+                    maskFileSize: 0
                 executionType: USER_MESSAGE
                 createdTime: 2026-01-15T08:00:00Z
               x-sse-example: test-vectors/sse-v1.txt
@@ -5207,6 +5448,23 @@ paths:
                         fileSize: 0
                         fileName: quarterly-report.pdf
                         mimeType: application/pdf
+                    imageEditIntents:
+                      - sourcePath: example
+                        sourceFileId: 1
+                        resolvedSourceFileId: 1
+                        sourceFileName: example
+                        sourceMimeType: example
+                        sourceFileSize: 0
+                        editMode: REPAINT_SELECTED
+                        maskBoxes:
+                          - x: 0
+                            y: 0
+                            width: 0
+                            height: 0
+                        maskFileId: 1
+                        maskPath: example
+                        maskFileName: example
+                        maskFileSize: 0
                     executionType: USER_MESSAGE
                     createdTime: 2026-01-15T08:00:00Z
         "401":
@@ -5315,6 +5573,23 @@ paths:
                             fileSize: 0
                             fileName: quarterly-report.pdf
                             mimeType: application/pdf
+                        imageEditIntents:
+                          - sourcePath: example
+                            sourceFileId: 1
+                            resolvedSourceFileId: 1
+                            sourceFileName: example
+                            sourceMimeType: example
+                            sourceFileSize: 0
+                            editMode: REPAINT_SELECTED
+                            maskBoxes:
+                              - x: 0
+                                y: 0
+                                width: 0
+                                height: 0
+                            maskFileId: 1
+                            maskPath: example
+                            maskFileName: example
+                            maskFileSize: 0
                         executionType: USER_MESSAGE
                         createdTime: 2026-01-15T08:00:00Z
                 skipped:
@@ -9233,7 +9508,7 @@ paths:
                       wakeModeSource: INITIAL
                       wakeDeliveredTime: 2026-01-15T08:00:00Z
                       status: PENDING
-                      errorMessage: example
+                      errorMessage: null
                       createdTime: 2026-01-15T08:00:00Z
                     missedTime: 2026-01-15T08:00:00Z
                 page: 1
@@ -9373,7 +9648,7 @@ paths:
                   wakeModeSource: INITIAL
                   wakeDeliveredTime: 2026-01-15T08:00:00Z
                   status: PENDING
-                  errorMessage: example
+                  errorMessage: null
                   createdTime: 2026-01-15T08:00:00Z
                 missedTime: 2026-01-15T08:00:00Z
         "401":
@@ -9509,7 +9784,7 @@ paths:
                   wakeModeSource: INITIAL
                   wakeDeliveredTime: 2026-01-15T08:00:00Z
                   status: PENDING
-                  errorMessage: example
+                  errorMessage: null
                   createdTime: 2026-01-15T08:00:00Z
                 missedTime: 2026-01-15T08:00:00Z
         "401":
@@ -9686,7 +9961,7 @@ paths:
                     wakeModeSource: INITIAL
                     wakeDeliveredTime: 2026-01-15T08:00:00Z
                     status: PENDING
-                    errorMessage: example
+                    errorMessage: null
                     createdTime: 2026-01-15T08:00:00Z
                 page: 1
                 size: 1
@@ -9825,7 +10100,7 @@ paths:
                   wakeModeSource: INITIAL
                   wakeDeliveredTime: 2026-01-15T08:00:00Z
                   status: PENDING
-                  errorMessage: example
+                  errorMessage: null
                   createdTime: 2026-01-15T08:00:00Z
                 missedTime: 2026-01-15T08:00:00Z
         "401":
@@ -9987,7 +10262,7 @@ paths:
                   wakeModeSource: INITIAL
                   wakeDeliveredTime: 2026-01-15T08:00:00Z
                   status: PENDING
-                  errorMessage: example
+                  errorMessage: null
                   createdTime: 2026-01-15T08:00:00Z
                 missedTime: 2026-01-15T08:00:00Z
         "401":
@@ -10146,7 +10421,7 @@ paths:
                   wakeModeSource: INITIAL
                   wakeDeliveredTime: 2026-01-15T08:00:00Z
                   status: PENDING
-                  errorMessage: example
+                  errorMessage: null
                   createdTime: 2026-01-15T08:00:00Z
                 missedTime: 2026-01-15T08:00:00Z
         "401":
@@ -10769,6 +11044,23 @@ paths:
                             fileSize: 0
                             fileName: quarterly-report.pdf
                             mimeType: application/pdf
+                        imageEditIntents:
+                          - sourcePath: example
+                            sourceFileId: 1
+                            resolvedSourceFileId: 1
+                            sourceFileName: example
+                            sourceMimeType: example
+                            sourceFileSize: 0
+                            editMode: REPAINT_SELECTED
+                            maskBoxes:
+                              - x: 0
+                                y: 0
+                                width: 0
+                                height: 0
+                            maskFileId: 1
+                            maskPath: example
+                            maskFileName: example
+                            maskFileSize: 0
                         executionType: USER_MESSAGE
                         createdTime: 2026-01-15T08:00:00Z
                 skipped:
@@ -11254,6 +11546,305 @@ paths:
               -H "X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}" \
               -H "X-OpenAPI-User: ${X_OPENAPI_USER}" \
               -H "X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}"
+  /api/agents/channel/openapi/v1/{channelId}/chat/client-tool/{callId}/status:
+    get:
+      operationId: getClientToolStatus
+      tags:
+        - Interactions
+      summary: 查询客户端工具挂起状态 / Get client-tool call status
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          x-lingya-sdk-bound-from: channelId
+          description: Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.
+          example: 11111111-2222-4333-8444-555555555555
+        - name: callId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: 等待执行的客户端工具调用 ID。 / Pending client-tool call ID.
+          example: call-demo-001
+        - name: conversationId
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          description: 会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.
+          example: conversation-demo-001
+        - name: messageId
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+          description: 用户消息 ID；必须属于指定会话。 / User-message ID owned by the specified conversation.
+          example: message-demo-001
+      responses:
+        "200":
+          description: 查询客户端工具挂起状态 / Get client-tool call status 的成功响应。 / Successful response for getClientToolStatus.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientToolCallStatusOutput"
+              example:
+                pending: true
+                callId: call-demo-001
+                toolCallId: tool-call-demo-001
+                toolName: example-tool
+                arguments:
+                  amount: 500
+                serverNow: 2026-01-15T08:00:00Z
+                remainingSeconds: 55
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "413":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+      description: |-
+        ### 使用场景
+        断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。
+
+        ### Use case
+        Verify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally.
+
+        ### 前置条件
+        有效渠道身份；会话资源必须属于当前用户。
+
+        ### Prerequisites
+        Valid channel identity; conversation resources must belong to the current user.
+
+        ### 行为与副作用
+        断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。
+
+        ### Behavior and side effects
+        Verify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally.
+
+        ### 后续调用
+        根据返回的权威状态更新客户端。
+
+        ### Next step
+        Update the client using the returned authoritative state.
+
+        ### 接口摘要
+        查询客户端工具挂起状态 / Get client-tool call status
+
+        ### Operation summary
+        查询客户端工具挂起状态 / Get client-tool call status
+      x-codeSamples:
+        - lang: HTTP
+          label: Raw HTTP
+          source: |-
+            GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/call-demo-001/status?conversationId=conversation-demo-001&messageId=message-demo-001 HTTP/1.1
+            Host: lingtong.lingya.tech
+            X-OpenAPI-AK: <access-key>
+            X-OpenAPI-Timestamp: <unix-seconds>
+            X-OpenAPI-Nonce: <base64url-nonce>
+            X-OpenAPI-User: <base64url-external-user>
+            X-OpenAPI-Signature: <lowercase-hex-signature>
+        - lang: Shell
+          label: cURL + local HMAC
+          source: |-
+            BASE_URL="${BASE_URL:-https://lingtong.lingya.tech}"
+            CHANNEL_ID="${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}"
+            EXTERNAL_USER_ID="${EXTERNAL_USER_ID:-external-user-demo}"
+            RAW_PATH="/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/call-demo-001/status"
+            RAW_QUERY="conversationId=conversation-demo-001&messageId=message-demo-001"
+            eval "$(node scripts/sign-request.mjs --method GET --path "$RAW_PATH" --query "$RAW_QUERY" --user "$EXTERNAL_USER_ID" --format shell)"
+
+            curl --request GET "${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}" \
+              -H "X-OpenAPI-AK: ${X_OPENAPI_AK}" \
+              -H "X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}" \
+              -H "X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}" \
+              -H "X-OpenAPI-User: ${X_OPENAPI_USER}" \
+              -H "X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}"
+  /api/agents/channel/openapi/v1/{channelId}/chat/client-tool/result:
+    post:
+      operationId: submitClientToolResult
+      tags:
+        - Interactions
+      summary: 提交客户端工具执行结果 / Submit client-tool execution result
+      parameters:
+        - name: channelId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          x-lingya-sdk-bound-from: channelId
+          description: Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.
+          example: 11111111-2222-4333-8444-555555555555
+      responses:
+        "200":
+          description: 提交客户端工具执行结果 / Submit client-tool execution result 的成功响应。 / Successful response for submitClientToolResult.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientToolResultOutput"
+              example:
+                accepted: true
+                code: ACCEPTED
+                message: Example response
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "413":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientToolResultInput"
+            example:
+              callId: call-demo-001
+              conversationId: conversation-demo-001
+              messageId: message-demo-001
+              status: SUCCESS
+              output:
+                applied:
+                  - /amount
+                currentRevision: v2
+              errorMessage: null
+              updatedContext:
+                type: form
+                revision: v1
+                summary: Expense claim draft
+                state:
+                  amount: 500
+        description: 提交客户端工具执行结果 / Submit client-tool execution result 的 JSON 请求参数。 / JSON request parameters for submitClientToolResult.
+      description: |-
+        ### 使用场景
+        将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。
+
+        ### Use case
+        Return the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.
+
+        ### 前置条件
+        有效渠道身份；会话资源必须属于当前用户。
+
+        ### Prerequisites
+        Valid channel identity; conversation resources must belong to the current user.
+
+        ### 行为与副作用
+        将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。
+
+        ### Behavior and side effects
+        Return the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.
+
+        ### 后续调用
+        根据返回的权威状态更新客户端。
+
+        ### Next step
+        Update the client using the returned authoritative state.
+
+        ### 接口摘要
+        提交客户端工具执行结果 / Submit client-tool execution result
+
+        ### Operation summary
+        提交客户端工具执行结果 / Submit client-tool execution result
+      x-codeSamples:
+        - lang: HTTP
+          label: Raw HTTP
+          source: |-
+            POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/result HTTP/1.1
+            Host: lingtong.lingya.tech
+            X-OpenAPI-AK: <access-key>
+            X-OpenAPI-Timestamp: <unix-seconds>
+            X-OpenAPI-Nonce: <base64url-nonce>
+            X-OpenAPI-User: <base64url-external-user>
+            X-OpenAPI-Signature: <lowercase-hex-signature>
+            Content-Type: application/json
+
+            {
+              "callId": "call-demo-001",
+              "conversationId": "conversation-demo-001",
+              "messageId": "message-demo-001",
+              "status": "SUCCESS",
+              "output": {
+                "applied": [
+                  "/amount"
+                ],
+                "currentRevision": "v2"
+              },
+              "errorMessage": null,
+              "updatedContext": {
+                "type": "form",
+                "revision": "v1",
+                "summary": "Expense claim draft",
+                "state": {
+                  "amount": 500
+                }
+              }
+            }
+        - lang: Shell
+          label: cURL + local HMAC
+          source: |-
+            BASE_URL="${BASE_URL:-https://lingtong.lingya.tech}"
+            CHANNEL_ID="${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}"
+            EXTERNAL_USER_ID="${EXTERNAL_USER_ID:-external-user-demo}"
+            RAW_PATH="/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/result"
+            RAW_QUERY=""
+            BODY=$(cat <<'JSON'
+            {
+              "callId": "call-demo-001",
+              "conversationId": "conversation-demo-001",
+              "messageId": "message-demo-001",
+              "status": "SUCCESS",
+              "output": {
+                "applied": [
+                  "/amount"
+                ],
+                "currentRevision": "v2"
+              },
+              "errorMessage": null,
+              "updatedContext": {
+                "type": "form",
+                "revision": "v1",
+                "summary": "Expense claim draft",
+                "state": {
+                  "amount": 500
+                }
+              }
+            }
+            JSON
+            )
+            eval "$(node scripts/sign-request.mjs --method POST --path "$RAW_PATH" --query "$RAW_QUERY" --user "$EXTERNAL_USER_ID" --content-type application/json --body "$BODY" --format shell)"
+
+            curl --request POST "${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}" \
+              -H "X-OpenAPI-AK: ${X_OPENAPI_AK}" \
+              -H "X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}" \
+              -H "X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}" \
+              -H "X-OpenAPI-User: ${X_OPENAPI_USER}" \
+              -H "X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}" \
+              -H "Content-Type: application/json" \
+              --data-binary "$BODY"
 components:
   securitySchemes:
     OpenApiAccessKey:
@@ -11632,6 +12223,27 @@ components:
               maxLength: 128
             - type: "null"
           description: 字段 clientMessageId / client message id field。
+        imageEditIntents:
+          type:
+            - array
+            - "null"
+          maxItems: 16
+          items:
+            $ref: "#/components/schemas/ImageEditIntentInput"
+          description: 结构化图片编辑意图列表（最多 16 条）。 / Structured image-edit intents (at most 16 items).
+        clientTools:
+          type:
+            - array
+            - "null"
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ClientToolDefinitionInput"
+          description: 本回合可用的客户端工具定义；仅当前请求生效，不跨回合持久保存，且在计划模式/目标模式/插队模式下受限。 / Client-side tool definitions available for this turn only; not persisted across turns and restricted in plan, goal, and steer modes.
+        clientContext:
+          oneOf:
+            - $ref: "#/components/schemas/ClientContextInput"
+            - type: "null"
+          description: 宿主当前状态快照（如表单值与修订号），每回合动态注入模型消息而不写入系统提示词。 / Current host state snapshot (such as form values and revision) injected dynamically per turn without mutating the system prompt.
       description: AiChatInput 的公开协议结构。 / Public contract for ai chat input.
       additionalProperties: false
     AiChatStreamInput:
@@ -11704,6 +12316,11 @@ components:
               format: int64
             - type: "null"
           description: 字段 asrConfigId / asr config id field。
+        imageToolsetCapabilities:
+          oneOf:
+            - $ref: "#/components/schemas/ImageToolsetFrontendCapabilities"
+            - type: "null"
+          description: 字段 imageToolsetCapabilities / image toolset capabilities field。
         goal:
           oneOf:
             - $ref: "#/components/schemas/AgentGoalConfig"
@@ -11723,6 +12340,11 @@ components:
           type: boolean
           default: false
           description: 字段 planMode / plan mode field。
+        imageToolsetCapabilities:
+          oneOf:
+            - $ref: "#/components/schemas/ImageToolsetFrontendCapabilities"
+            - type: "null"
+          description: 字段 imageToolsetCapabilities / image toolset capabilities field。
       required:
         - lastChatModelSpec
         - planMode
@@ -12520,6 +13142,13 @@ components:
                 $ref: "#/components/schemas/MediaAttachment"
             - type: "null"
           description: 字段 attachments / attachments field。
+        imageEditIntents:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ImageEditIntent"
+            - type: "null"
+          description: 字段 imageEditIntents / image edit intents field。
         executionType:
           oneOf:
             - type: string
@@ -12592,7 +13221,6 @@ components:
         - question
         - options
         - multiple
-        - serverNow
         - timeoutSeconds
       properties:
         type:
@@ -12620,8 +13248,10 @@ components:
           type: boolean
           description: 字段 multiple / multiple field。
         serverNow:
-          type: string
-          format: date-time
+          oneOf:
+            - type: string
+              format: date-time
+            - type: "null"
           description: 字段 serverNow / server now field。
         timeoutSeconds:
           type: integer
@@ -12749,6 +13379,7 @@ components:
         - $ref: "#/components/schemas/AiChatToolExecutionBriefEvent"
         - $ref: "#/components/schemas/AiChatSubAgentCallBriefEvent"
         - $ref: "#/components/schemas/AiChatAwaitingInputBriefEvent"
+        - $ref: "#/components/schemas/AiChatAwaitingClientActionBriefEvent"
         - $ref: "#/components/schemas/AiChatUserSteerBriefEvent"
         - $ref: "#/components/schemas/AiChatEndBriefEvent"
         - $ref: "#/components/schemas/UnknownAiChatBriefEvent"
@@ -12767,6 +13398,7 @@ components:
           tool-execution: "#/components/schemas/AiChatToolExecutionBriefEvent"
           tool-execution-sub-agent-call: "#/components/schemas/AiChatSubAgentCallBriefEvent"
           tool-execution-awaiting-user-input: "#/components/schemas/AiChatAwaitingInputBriefEvent"
+          tool-execution-awaiting-client-action: "#/components/schemas/AiChatAwaitingClientActionBriefEvent"
           user-steer: "#/components/schemas/AiChatUserSteerBriefEvent"
           end: "#/components/schemas/AiChatEndBriefEvent"
       description: AiChatBriefEvent 的公开协议结构。 / Public contract for ai chat brief event.
@@ -14088,6 +14720,154 @@ components:
           type: boolean
           description: 字段 recommended / recommended field。
       description: AskUserQuestionOption 的公开协议结构。 / Public contract for ask user question option.
+    NormalizedMaskBox:
+      type: object
+      additionalProperties: false
+      required:
+        - x
+        - y
+        - width
+        - height
+      properties:
+        x:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: 字段 x / x field。
+        y:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: 字段 y / y field。
+        width:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: 字段 width / width field。
+        height:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: 字段 height / height field。
+      description: NormalizedMaskBox 的公开协议结构。 / Public contract for normalized mask box.
+    ImageEditIntent:
+      type: object
+      additionalProperties: false
+      required:
+        - sourcePath
+      properties:
+        sourcePath:
+          type: string
+          description: 字段 sourcePath / source path field。
+        sourceFileId:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: "null"
+          description: 字段 sourceFileId / source file id field。
+        resolvedSourceFileId:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: "null"
+          description: 字段 resolvedSourceFileId / resolved source file id field。
+        sourceFileName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 sourceFileName / source file name field。
+        sourceMimeType:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 sourceMimeType / source mime type field。
+        sourceFileSize:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+            - type: "null"
+          description: 字段 sourceFileSize / source file size field。
+        editMode:
+          type: string
+          enum:
+            - REPAINT_SELECTED
+            - LOCK_SELECTED
+            - REFERENCE_EDIT
+          description: 字段 editMode / edit mode field。
+        maskBoxes:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/NormalizedMaskBox"
+            - type: "null"
+          description: 字段 maskBoxes / mask boxes field。
+        maskFileId:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: "null"
+          description: 字段 maskFileId / mask file id field。
+        maskPath:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 maskPath / mask path field。
+        maskFileName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 maskFileName / mask file name field。
+        maskFileSize:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+            - type: "null"
+          description: 字段 maskFileSize / mask file size field。
+      description: ImageEditIntent 的公开协议结构。 / Public contract for image edit intent.
+    ImageEditIntentInput:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        sourcePath:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 sourcePath / source path field。
+        sourceFileId:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: "null"
+          description: 字段 sourceFileId / source file id field。
+        editMode:
+          type: string
+          enum:
+            - REPAINT_SELECTED
+            - LOCK_SELECTED
+            - REFERENCE_EDIT
+          default: REFERENCE_EDIT
+          description: 字段 editMode / edit mode field。
+        maskBoxes:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/NormalizedMaskBox"
+            - type: "null"
+          description: 字段 maskBoxes / mask boxes field。
+        maskFileId:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: "null"
+          description: 字段 maskFileId / mask file id field。
+      description: ImageEditIntentInput 的公开协议结构。 / Public contract for image edit intent input.
     AiChatUserSteerBriefEvent:
       type: object
       additionalProperties: false
@@ -14120,6 +14900,13 @@ components:
                 $ref: "#/components/schemas/ConversationReference"
             - type: "null"
           description: 字段 referenceConversations / reference conversations field。
+        imageEditIntents:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ImageEditIntent"
+            - type: "null"
+          description: 字段 imageEditIntents / image edit intents field。
         executionType:
           oneOf:
             - type: string
@@ -14218,6 +15005,52 @@ components:
           type: string
           description: 消息正文 / message text。
       description: AiChatMessageBriefEvent 的公开协议结构。 / Public contract for ai chat message brief event.
+    AiChatAwaitingClientActionBriefEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - callId
+        - toolCallId
+        - toolName
+        - arguments
+        - timeoutSeconds
+      properties:
+        type:
+          type: string
+          const: tool-execution-awaiting-client-action
+          description: 类型判别值 / type discriminator。
+        callId:
+          type: string
+          description: 字段 callId / call id field。
+        toolCallId:
+          type: string
+          description: 字段 toolCallId / tool call id field。
+        toolName:
+          type: string
+          description: 字段 toolName / tool name field。
+        arguments:
+          type: object
+          additionalProperties: true
+          example:
+            baseRevision: v1
+            ops:
+              - op: replace
+                path: /amount
+                value: 500
+          description: 模型传入客户端工具的结构化参数对象。 / Structured JSON arguments passed by the model to the client tool.
+        serverNow:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          description: 字段 serverNow / server now field。
+        timeoutSeconds:
+          type: integer
+          format: int32
+          minimum: 1
+          description: 字段 timeoutSeconds / timeout seconds field。
+      description: AiChatAwaitingClientActionBriefEvent 的公开协议结构。 / Public contract for ai chat awaiting client action brief event.
     UnknownAiChatBriefEvent:
       type: object
       additionalProperties: false
@@ -14253,6 +15086,16 @@ components:
           type: string
           format: date-time
           description: 字段 approvalTimeoutAt / approval timeout at field。
+        approved:
+          oneOf:
+            - type: boolean
+            - type: "null"
+          description: 字段 approved / approved field。
+        feedback:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 feedback / feedback field。
       description: PlanApprovalExtensionContent 的公开协议结构。 / Public contract for plan approval extension content.
     AskUserQuestionExtensionContent:
       type: object
@@ -14271,6 +15114,74 @@ components:
             - type: "null"
           description: 字段 customInput / custom input field。
       description: AskUserQuestionExtensionContent 的公开协议结构。 / Public contract for ask user question extension content.
+    GeneratedImageItemInfo:
+      type: object
+      additionalProperties: false
+      required:
+        - fileId
+        - path
+        - fileName
+        - mimeType
+      properties:
+        fileId:
+          type: integer
+          format: int64
+          description: 文件 ID / file ID。
+        path:
+          type: string
+          description: 字段 path / path field。
+        fileName:
+          type: string
+          description: 文件名 / file name。
+        mimeType:
+          type: string
+          description: MIME 类型 / MIME type。
+        width:
+          oneOf:
+            - type: integer
+              format: int32
+            - type: "null"
+          description: 字段 width / width field。
+        height:
+          oneOf:
+            - type: integer
+              format: int32
+            - type: "null"
+          description: 字段 height / height field。
+      description: GeneratedImageItemInfo 的公开协议结构。 / Public contract for generated image item info.
+    ImageToolsetFrontendCapabilities:
+      type: object
+      additionalProperties: false
+      required:
+        - enabled
+        - canReferenceEdit
+        - maxReferenceImages
+        - regionEditStrategy
+        - supportsLockRegion
+      properties:
+        enabled:
+          type: boolean
+          description: 字段 enabled / enabled field。
+        canReferenceEdit:
+          type: boolean
+          description: 字段 canReferenceEdit / can reference edit field。
+        maxReferenceImages:
+          type: integer
+          format: int32
+          minimum: 0
+          description: 字段 maxReferenceImages / max reference images field。
+        regionEditStrategy:
+          type: string
+          enum:
+            - DISABLED
+            - NONE
+            - BOX_GUIDED_PROMPT
+            - PIXEL_MASK
+          description: 字段 regionEditStrategy / region edit strategy field。
+        supportsLockRegion:
+          type: boolean
+          description: 字段 supportsLockRegion / supports lock region field。
+      description: ImageToolsetFrontendCapabilities 的公开协议结构。 / Public contract for image toolset frontend capabilities.
     ImageGenerationExtensionContent:
       type: object
       additionalProperties: false
@@ -14281,6 +15192,22 @@ components:
           type: integer
           format: int64
           description: 文件 ID / file ID。
+        fileIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 字段 fileIds / file ids field。
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GeneratedImageItemInfo"
+          description: 字段 items / items field。
+        capabilities:
+          oneOf:
+            - $ref: "#/components/schemas/ImageToolsetFrontendCapabilities"
+            - type: "null"
+          description: 字段 capabilities / capabilities field。
       description: ImageGenerationExtensionContent 的公开协议结构。 / Public contract for image generation extension content.
     SqlQueryExtensionContent:
       type: object
@@ -14694,6 +15621,322 @@ components:
             $ref: "#/components/schemas/TaskSummary"
           description: 字段 tasks / tasks field。
       description: TaskProgressExtensionContent 的公开协议结构。 / Public contract for task progress extension content.
+    ConversationScheduleExtensionItem:
+      type: object
+      additionalProperties: false
+      required:
+        - scheduleUk
+        - kind
+        - status
+        - title
+        - zone
+        - revision
+      properties:
+        scheduleUk:
+          type: string
+          description: 字段 scheduleUk / schedule uk field。
+        kind:
+          type: string
+          description: 字段 kind / kind field。
+        status:
+          type: string
+          description: 当前状态 / current status。
+        title:
+          type: string
+          description: 标题 / title。
+        fireAt:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 fireAt / fire at field。
+        cron:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 cron / cron field。
+        zone:
+          type: string
+          description: 字段 zone / zone field。
+        nextFireTime:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 nextFireTime / next fire time field。
+        lastFireTime:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 lastFireTime / last fire time field。
+        revision:
+          type: integer
+          format: int64
+          description: 字段 revision / revision field。
+      description: ConversationScheduleExtensionItem 的公开协议结构。 / Public contract for conversation schedule extension item.
+    ConversationScheduleExtensionContent:
+      type: object
+      additionalProperties: false
+      required:
+        - operation
+        - schedules
+        - hasNext
+      properties:
+        operation:
+          type: string
+          enum:
+            - CREATE_ONCE
+            - CREATE_RECURRING
+            - LIST
+            - PAUSE
+            - RESUME
+            - EDIT
+            - CANCEL
+          description: 字段 operation / operation field。
+        schedule:
+          oneOf:
+            - $ref: "#/components/schemas/ConversationScheduleExtensionItem"
+            - type: "null"
+          description: 字段 schedule / schedule field。
+        schedules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConversationScheduleExtensionItem"
+          description: 字段 schedules / schedules field。
+        hasNext:
+          type: boolean
+          description: 字段 hasNext / has next field。
+      description: ConversationScheduleExtensionContent 的公开协议结构。 / Public contract for conversation schedule extension content.
+    SubchunkMatch:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - score
+        - type
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 字段 id / id field。
+        score:
+          type: number
+          format: double
+          description: 字段 score / score field。
+        type:
+          type: string
+          enum:
+            - KEYWORD
+            - TRANSLATION
+            - QUESTION
+            - CUSTOM
+          description: 类型判别值 / type discriminator。
+      description: SubchunkMatch 的公开协议结构。 / Public contract for subchunk match.
+    ChunkKnowledgeCitation:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - chunkId
+        - fromSubchunk
+        - matchedSubchunks
+        - score
+        - source
+      properties:
+        type:
+          type: string
+          const: CHUNK
+          description: 类型判别值 / type discriminator。
+        chunkId:
+          type: integer
+          format: int64
+          description: 字段 chunkId / chunk id field。
+        fromSubchunk:
+          type: boolean
+          description: 字段 fromSubchunk / from subchunk field。
+        mainChunkScore:
+          oneOf:
+            - type: number
+              format: double
+            - type: "null"
+          description: 字段 mainChunkScore / main chunk score field。
+        matchedSubchunks:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubchunkMatch"
+          description: 字段 matchedSubchunks / matched subchunks field。
+        score:
+          type: number
+          format: double
+          description: 字段 score / score field。
+        source:
+          type: string
+          enum:
+            - VECTOR
+            - FULLTEXT
+            - HYBRID
+            - GRAPH
+            - TRAJECTORY
+            - DIRECT
+          description: 字段 source / source field。
+        referenceId:
+          type: integer
+          format: int64
+          description: 字段 referenceId / reference id field。
+      description: ChunkKnowledgeCitation 的公开协议结构。 / Public contract for chunk knowledge citation.
+    EntityKnowledgeCitation:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - entityId
+        - name
+        - entityType
+      properties:
+        type:
+          type: string
+          const: ENTITY
+          description: 类型判别值 / type discriminator。
+        entityId:
+          type: integer
+          format: int64
+          description: 字段 entityId / entity id field。
+        name:
+          type: string
+          description: 字段 name / name field。
+        entityType:
+          type: string
+          description: 字段 entityType / entity type field。
+        description:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 可读说明 / human-readable description。
+        referenceId:
+          type: integer
+          format: int64
+          description: 字段 referenceId / reference id field。
+      description: EntityKnowledgeCitation 的公开协议结构。 / Public contract for entity knowledge citation.
+    CommunityKnowledgeCitation:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - communityId
+        - title
+      properties:
+        type:
+          type: string
+          const: COMMUNITY
+          description: 类型判别值 / type discriminator。
+        communityId:
+          type: integer
+          format: int64
+          description: 字段 communityId / community id field。
+        title:
+          type: string
+          description: 标题 / title。
+        summary:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 summary / summary field。
+        referenceId:
+          type: integer
+          format: int64
+          description: 字段 referenceId / reference id field。
+      description: CommunityKnowledgeCitation 的公开协议结构。 / Public contract for community knowledge citation.
+    ClaimKnowledgeCitation:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - claimId
+        - subject
+        - predicate
+      properties:
+        type:
+          type: string
+          const: CLAIM
+          description: 类型判别值 / type discriminator。
+        claimId:
+          type: integer
+          format: int64
+          description: 字段 claimId / claim id field。
+        subject:
+          type: string
+          description: 字段 subject / subject field。
+        predicate:
+          type: string
+          description: 字段 predicate / predicate field。
+        value:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 value / value field。
+        referenceId:
+          type: integer
+          format: int64
+          description: 字段 referenceId / reference id field。
+      description: ClaimKnowledgeCitation 的公开协议结构。 / Public contract for claim knowledge citation.
+    UnknownKnowledgeCitation:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - rawJson
+      properties:
+        type:
+          type: string
+          description: 类型判别值 / type discriminator。
+        rawJson:
+          type: string
+          contentMediaType: application/json
+          description: 未识别对象的原始 JSON / raw JSON for an unrecognized object。
+      description: UnknownKnowledgeCitation 的公开协议结构。 / Public contract for unknown knowledge citation.
+    ClientToolExecutionExtensionContent:
+      type: object
+      additionalProperties: false
+      required:
+        - callId
+        - toolName
+        - outcome
+      properties:
+        callId:
+          type: string
+          description: 字段 callId / call id field。
+        toolName:
+          type: string
+          description: 字段 toolName / tool name field。
+        outcome:
+          type: string
+          enum:
+            - SUCCESS
+            - ERROR
+            - REJECTED
+            - TIMEOUT
+            - INTERRUPTED
+          description: 字段 outcome / outcome field。
+        summary:
+          oneOf:
+            - type: string
+              maxLength: 500
+            - type: "null"
+          description: 字段 summary / summary field。
+      description: ClientToolExecutionExtensionContent 的公开协议结构。 / Public contract for client tool execution extension content.
+    KnowledgeCitation:
+      oneOf:
+        - $ref: "#/components/schemas/ChunkKnowledgeCitation"
+        - $ref: "#/components/schemas/EntityKnowledgeCitation"
+        - $ref: "#/components/schemas/CommunityKnowledgeCitation"
+        - $ref: "#/components/schemas/ClaimKnowledgeCitation"
+        - $ref: "#/components/schemas/UnknownKnowledgeCitation"
+      discriminator:
+        propertyName: type
+        mapping:
+          CHUNK: "#/components/schemas/ChunkKnowledgeCitation"
+          ENTITY: "#/components/schemas/EntityKnowledgeCitation"
+          COMMUNITY: "#/components/schemas/CommunityKnowledgeCitation"
+          CLAIM: "#/components/schemas/ClaimKnowledgeCitation"
+      description: KnowledgeCitation 的公开协议结构。 / Public contract for knowledge citation.
     PlanApprovalExtensionToolExtension:
       type: object
       additionalProperties: false
@@ -14922,6 +16165,65 @@ components:
           type: boolean
           description: 是否使用独立视图渲染 / whether to use a dedicated view。
       description: TaskProgressExtensionToolExtension 的公开协议结构。 / Public contract for task progress extension tool extension.
+    ConversationScheduleExtensionToolExtension:
+      type: object
+      additionalProperties: false
+      required:
+        - category
+        - content
+        - specialRender
+      properties:
+        category:
+          type: string
+          const: conversationSchedule
+          description: 扩展类别判别值 / extension category discriminator。
+        content:
+          $ref: "#/components/schemas/ConversationScheduleExtensionContent"
+          description: 与类别对应的强类型内容 / strongly typed content for the category。
+        specialRender:
+          type: boolean
+          description: 是否使用独立视图渲染 / whether to use a dedicated view。
+      description: ConversationScheduleExtensionToolExtension 的公开协议结构。 / Public contract for conversation schedule extension tool extension.
+    ClientToolExecutionExtensionToolExtension:
+      type: object
+      additionalProperties: false
+      required:
+        - category
+        - content
+        - specialRender
+      properties:
+        category:
+          type: string
+          const: clientToolExecution
+          description: 扩展类别判别值 / extension category discriminator。
+        content:
+          $ref: "#/components/schemas/ClientToolExecutionExtensionContent"
+          description: 与类别对应的强类型内容 / strongly typed content for the category。
+        specialRender:
+          type: boolean
+          description: 是否使用独立视图渲染 / whether to use a dedicated view。
+      description: ClientToolExecutionExtensionToolExtension 的公开协议结构。 / Public contract for client tool execution extension tool extension.
+    KnowledgeCitationExtensionToolExtension:
+      type: object
+      additionalProperties: false
+      required:
+        - category
+        - content
+        - specialRender
+      properties:
+        category:
+          type: string
+          const: knowledgeCitation
+          description: 扩展类别判别值 / extension category discriminator。
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/KnowledgeCitation"
+          description: 与类别对应的强类型内容 / strongly typed content for the category。
+        specialRender:
+          type: boolean
+          description: 是否使用独立视图渲染 / whether to use a dedicated view。
+      description: KnowledgeCitationExtensionToolExtension 的公开协议结构。 / Public contract for knowledge citation extension tool extension.
     UnknownToolExtension:
       type: object
       additionalProperties: false
@@ -14951,6 +16253,9 @@ components:
         - $ref: "#/components/schemas/JsRunScriptResultExtensionToolExtension"
         - $ref: "#/components/schemas/SkillResourceExtensionToolExtension"
         - $ref: "#/components/schemas/TaskProgressExtensionToolExtension"
+        - $ref: "#/components/schemas/ConversationScheduleExtensionToolExtension"
+        - $ref: "#/components/schemas/ClientToolExecutionExtensionToolExtension"
+        - $ref: "#/components/schemas/KnowledgeCitationExtensionToolExtension"
         - $ref: "#/components/schemas/UnknownToolExtension"
       discriminator:
         propertyName: category
@@ -14967,6 +16272,9 @@ components:
           jsRunScriptResult: "#/components/schemas/JsRunScriptResultExtensionToolExtension"
           skillResource: "#/components/schemas/SkillResourceExtensionToolExtension"
           taskProgress: "#/components/schemas/TaskProgressExtensionToolExtension"
+          conversationSchedule: "#/components/schemas/ConversationScheduleExtensionToolExtension"
+          clientToolExecution: "#/components/schemas/ClientToolExecutionExtensionToolExtension"
+          knowledgeCitation: "#/components/schemas/KnowledgeCitationExtensionToolExtension"
       description: ToolExtension 的公开协议结构。 / Public contract for tool extension.
     AiChatMessageEvent:
       type: object
@@ -16177,6 +17485,205 @@ components:
         - child
         - messages
       description: CollaborationChildConversation 的公开协议结构。 / Public contract for collaboration child conversation.
+      additionalProperties: false
+    ClientToolDefinitionInput:
+      type: object
+      properties:
+        name:
+          type: string
+          pattern: ^[a-zA-Z][a-zA-Z0-9_-]{0,55}$
+          maxLength: 56
+          example: form_patch_fields
+          description: 外部工具名称（不含 client__ 前缀，字母开头，长度 1-56）。 / External client tool name without the client__ prefix (starts with a letter, 1-56 chars).
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          example: Apply RFC 6902 JSON Patch operations to the host form.
+          description: 供模型理解的工具功能描述。 / Human-readable description for the model.
+        inputSchema:
+          type: object
+          additionalProperties: true
+          example:
+            type: object
+            properties:
+              amount:
+                type: number
+          description: 工具输入参数的 JSON Schema 对象。 / JSON Schema object describing the tool input parameters.
+        readOnly:
+          type: boolean
+          default: false
+          description: 是否为只读工具；计划模式下仅允许只读客户端工具。 / Whether the tool is read-only; plan mode permits only read-only client tools.
+        timeoutSeconds:
+          oneOf:
+            - type: integer
+              format: int32
+              minimum: 5
+              maximum: 300
+              default: 60
+            - type: "null"
+          description: 等待外部客户端回传结果的超时秒数（5-300，默认 60）。 / Timeout in seconds waiting for the client tool result (5-300, default 60).
+      required:
+        - name
+        - description
+        - inputSchema
+      description: ClientToolDefinitionInput 的公开协议结构。 / Public contract for client tool definition input.
+      additionalProperties: false
+    ClientContextInput:
+      type: object
+      properties:
+        type:
+          type: string
+          pattern: ^[a-zA-Z0-9._-]{1,32}$
+          minLength: 1
+          maxLength: 32
+          example: form
+          description: 宿主上下文类型（如 form、page 等）。 / Host context type (such as form or page).
+        revision:
+          oneOf:
+            - type: string
+              maxLength: 64
+            - type: "null"
+          example: v1
+          description: 字段 revision / revision field。
+        summary:
+          oneOf:
+            - type: string
+              maxLength: 1000
+            - type: "null"
+          example: Expense claim draft
+          description: 字段 summary / summary field。
+        state:
+          type: object
+          additionalProperties: true
+          example:
+            amount: 500
+          description: 宿主当前结构化状态快照（如表单值与校验错误）。 / Structured host state snapshot (such as form values and validation errors).
+      required:
+        - type
+        - state
+      description: ClientContextInput 的公开协议结构。 / Public contract for client context input.
+      additionalProperties: false
+    ClientToolCallStatusOutput:
+      type: object
+      properties:
+        pending:
+          type: boolean
+          description: 该调用是否仍在等待客户端提交结果。 / Whether this client-tool call is still awaiting a result.
+        callId:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 callId / call id field。
+        toolCallId:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 toolCallId / tool call id field。
+        toolName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 字段 toolName / tool name field。
+        arguments:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+          example:
+            amount: 500
+          description: 挂起调用的参数对象；非挂起时为 null。 / Structured arguments of the pending call; null when no longer pending.
+        serverNow:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: "null"
+          description: 字段 serverNow / server now field。
+        remainingSeconds:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+            - type: "null"
+          description: 字段 remainingSeconds / remaining seconds field。
+      required:
+        - pending
+      description: ClientToolCallStatusOutput 的公开协议结构。 / Public contract for client tool call status output.
+      additionalProperties: false
+    ClientToolResultInput:
+      type: object
+      properties:
+        callId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: 由 tool-execution-awaiting-client-action 下发的调用标识。 / Call identifier issued by tool-execution-awaiting-client-action.
+        conversationId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: 会话 ID，用于归属校验。 / Conversation ID for ownership verification.
+        messageId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: 消息 ID，用于归属校验。 / Message ID for ownership verification.
+        status:
+          type: string
+          enum:
+            - SUCCESS
+            - ERROR
+            - REJECTED
+          description: 客户端执行结果状态。 / Client-side execution result status.
+        output:
+          type:
+            - object
+            - "null"
+          additionalProperties: true
+          example:
+            applied:
+              - /amount
+            currentRevision: v2
+          description: 客户端返回的结构化结果对象（序列化后不超过 32 KiB）。 / Structured result object returned by the client (at most 32 KiB serialized).
+        errorMessage:
+          oneOf:
+            - type: string
+              maxLength: 2000
+            - type: "null"
+          description: 字段 errorMessage / error message field。
+        updatedContext:
+          oneOf:
+            - $ref: "#/components/schemas/ClientContextInput"
+            - type: "null"
+          description: 字段 updatedContext / updated context field。
+      required:
+        - callId
+        - conversationId
+        - messageId
+        - status
+      description: ClientToolResultInput 的公开协议结构。 / Public contract for client tool result input.
+      additionalProperties: false
+    ClientToolResultOutput:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+          description: 结果是否被原子接收并唤醒等待线程。 / Whether the result was atomically accepted and resumed execution.
+        code:
+          type: string
+          enum:
+            - ACCEPTED
+            - EXPIRED_OR_ALREADY_SUBMITTED
+          description: 业务结果码。 / Business result code.
+        message:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 消息正文 / message text。
+      required:
+        - accepted
+        - code
+      description: ClientToolResultOutput 的公开协议结构。 / Public contract for client tool result output.
       additionalProperties: false
 x-lingya-hmac:
   algorithm: HMAC-SHA256

@@ -657,8 +657,36 @@ Object.assign(schemas, {
     issueCodes: arrayOf({ type: "string" }), recoverable: { type: "boolean" },
   }),
   AskUserQuestionOption: objectOf(["text", "recommended"], { text: { type: "string" }, recommended: { type: "boolean" } }),
+  NormalizedMaskBox: objectOf(["x", "y", "width", "height"], {
+    x: { type: "number", format: "double", minimum: 0, maximum: 1 },
+    y: { type: "number", format: "double", minimum: 0, maximum: 1 },
+    width: { type: "number", format: "double", minimum: 0, maximum: 1 },
+    height: { type: "number", format: "double", minimum: 0, maximum: 1 },
+  }),
+  ImageEditIntent: objectOf(["sourcePath"], {
+    sourcePath: { type: "string" },
+    sourceFileId: nullable({ type: "integer", format: "int64" }),
+    resolvedSourceFileId: nullable({ type: "integer", format: "int64" }),
+    sourceFileName: nullable({ type: "string" }),
+    sourceMimeType: nullable({ type: "string" }),
+    sourceFileSize: nullable({ type: "integer", format: "int64", minimum: 0 }),
+    editMode: stringEnum("REPAINT_SELECTED", "LOCK_SELECTED", "REFERENCE_EDIT"),
+    maskBoxes: nullable(arrayOf(ref("NormalizedMaskBox"))),
+    maskFileId: nullable({ type: "integer", format: "int64" }),
+    maskPath: nullable({ type: "string" }),
+    maskFileName: nullable({ type: "string" }),
+    maskFileSize: nullable({ type: "integer", format: "int64", minimum: 0 }),
+  }),
+  ImageEditIntentInput: objectOf([], {
+    sourcePath: nullable({ type: "string" }),
+    sourceFileId: nullable({ type: "integer", format: "int64" }),
+    editMode: { ...stringEnum("REPAINT_SELECTED", "LOCK_SELECTED", "REFERENCE_EDIT"), default: "REFERENCE_EDIT" },
+    maskBoxes: nullable(arrayOf(ref("NormalizedMaskBox"))),
+    maskFileId: nullable({ type: "integer", format: "int64" }),
+  }),
   AiChatUserQueryBriefEvent: discriminatedObject("type", "user-query", ["query"], {
     query: { type: "string" }, attachments: nullable(arrayOf(ref("MediaAttachment"))),
+    imageEditIntents: nullable(arrayOf(ref("ImageEditIntent"))),
     executionType: nullable(stringEnum("USER_MESSAGE", "ASYNC_TASK_NOTIFICATION", "SUBAGENT_ASYNC_EXECUTION", "SUBAGENT", "CONTEXT_COMPRESSION", "CONTEXT_INSPECTION", "COLLABORATION_TURN", "COLLABORATION_STEER", "COLLABORATION_NOTIFICATION", "GOAL_CONTINUATION", "SCHEDULE_WAKEUP")),
     createdTime: nullable({ type: "string", format: "date-time" }),
   }),
@@ -666,6 +694,7 @@ Object.assign(schemas, {
     steerMessageId: { type: "string" }, query: { type: "string" },
     attachments: nullable(arrayOf(ref("MediaAttachment"))),
     referenceConversations: nullable(arrayOf(ref("ConversationReference"))),
+    imageEditIntents: nullable(arrayOf(ref("ImageEditIntent"))),
     executionType: nullable(stringEnum("USER_MESSAGE", "ASYNC_TASK_NOTIFICATION", "SUBAGENT_ASYNC_EXECUTION", "SUBAGENT", "CONTEXT_COMPRESSION", "CONTEXT_INSPECTION", "COLLABORATION_TURN", "COLLABORATION_STEER", "COLLABORATION_NOTIFICATION", "GOAL_CONTINUATION", "SCHEDULE_WAKEUP")),
     createdTime: nullable({ type: "string", format: "date-time" }),
   }),
@@ -695,10 +724,20 @@ Object.assign(schemas, {
   AiChatSubAgentCallBriefEvent: discriminatedObject("type", "tool-execution-sub-agent-call", ["toolCallId", "toolName", "subAgentConversationId", "subAgentMessageId"], {
     toolCallId: { type: "string" }, toolName: { type: "string" }, subAgentConversationId: { type: "string" }, subAgentMessageId: { type: "string" },
   }),
-  AiChatAwaitingInputBriefEvent: discriminatedObject("type", "tool-execution-awaiting-user-input", ["toolCallId", "toolName", "questionId", "question", "options", "multiple", "serverNow", "timeoutSeconds"], {
+  AiChatAwaitingInputBriefEvent: discriminatedObject("type", "tool-execution-awaiting-user-input", ["toolCallId", "toolName", "questionId", "question", "options", "multiple", "timeoutSeconds"], {
     toolCallId: { type: "string" }, toolName: { type: "string" }, questionId: { type: "string" }, question: { type: "string" },
-    options: arrayOf(ref("AskUserQuestionOption")), multiple: { type: "boolean" }, serverNow: { type: "string", format: "date-time" },
+    options: arrayOf(ref("AskUserQuestionOption")), multiple: { type: "boolean" }, serverNow: nullable({ type: "string", format: "date-time" }),
     timeoutSeconds: { type: "integer", format: "int64", minimum: 1 }, questionDetails: nullable({ type: "string" }),
+  }),
+  AiChatAwaitingClientActionBriefEvent: discriminatedObject("type", "tool-execution-awaiting-client-action", ["callId", "toolCallId", "toolName", "arguments", "timeoutSeconds"], {
+    callId: { type: "string" }, toolCallId: { type: "string" }, toolName: { type: "string" },
+    arguments: {
+      type: "object", additionalProperties: true,
+      example: { baseRevision: "v1", ops: [{ op: "replace", path: "/amount", value: 500 }] },
+      description: "模型传入客户端工具的结构化参数对象。 / Structured JSON arguments passed by the model to the client tool.",
+    },
+    serverNow: nullable({ type: "string", format: "date-time" }),
+    timeoutSeconds: { type: "integer", format: "int32", minimum: 1 },
   }),
   AiChatEndBriefEvent: discriminatedObject("type", "end", ["executionTimeMillis", "totalUsage", "artifacts", "nonFileArtifacts"], {
     executionTimeMillis: { type: "integer", format: "int64", minimum: 0 }, totalUsage: ref("Usage"),
@@ -719,7 +758,8 @@ const eventKinds = [
   ["think", "AiChatThinkBriefEvent"], ["chat-client-request", "AiChatRequestBriefEvent"], ["chat-client-response", "AiChatResponseBriefEvent"],
   ["message", "AiChatMessageBriefEvent"], ["tool-execution", "AiChatToolExecutionBriefEvent"],
   ["tool-execution-sub-agent-call", "AiChatSubAgentCallBriefEvent"],
-  ["tool-execution-awaiting-user-input", "AiChatAwaitingInputBriefEvent"], ["user-steer", "AiChatUserSteerBriefEvent"],
+  ["tool-execution-awaiting-user-input", "AiChatAwaitingInputBriefEvent"],
+  ["tool-execution-awaiting-client-action", "AiChatAwaitingClientActionBriefEvent"], ["user-steer", "AiChatUserSteerBriefEvent"],
   ["end", "AiChatEndBriefEvent"],
 ];
 schemas.AiChatBriefEvent = {
@@ -733,11 +773,25 @@ schemas.AiChatBriefEvent = {
 const extensionContent = {
   PlanApprovalExtensionContent: objectOf(["previewFileId", "serverNow", "approvalTimeoutAt"], {
     previewFileId: { type: "integer", format: "int64" }, serverNow: { type: "string", format: "date-time" }, approvalTimeoutAt: { type: "string", format: "date-time" },
+    approved: nullable({ type: "boolean" }), feedback: nullable({ type: "string" }),
   }),
   AskUserQuestionExtensionContent: objectOf(["selectedOptions"], {
     selectedOptions: arrayOf({ type: "string" }), customInput: nullable({ type: "string" }),
   }),
-  ImageGenerationExtensionContent: objectOf(["fileId"], { fileId: { type: "integer", format: "int64" } }),
+  GeneratedImageItemInfo: objectOf(["fileId", "path", "fileName", "mimeType"], {
+    fileId: { type: "integer", format: "int64" }, path: { type: "string" }, fileName: { type: "string" }, mimeType: { type: "string" },
+    width: nullable({ type: "integer", format: "int32" }), height: nullable({ type: "integer", format: "int32" }),
+  }),
+  ImageToolsetFrontendCapabilities: objectOf(["enabled", "canReferenceEdit", "maxReferenceImages", "regionEditStrategy", "supportsLockRegion"], {
+    enabled: { type: "boolean" }, canReferenceEdit: { type: "boolean" }, maxReferenceImages: { type: "integer", format: "int32", minimum: 0 },
+    regionEditStrategy: stringEnum("DISABLED", "NONE", "BOX_GUIDED_PROMPT", "PIXEL_MASK"), supportsLockRegion: { type: "boolean" },
+  }),
+  ImageGenerationExtensionContent: objectOf(["fileId"], {
+    fileId: { type: "integer", format: "int64" },
+    fileIds: arrayOf({ type: "integer", format: "int64" }),
+    items: arrayOf(ref("GeneratedImageItemInfo")),
+    capabilities: nullable(ref("ImageToolsetFrontendCapabilities")),
+  }),
   SqlQueryExtensionContent: objectOf(["sql"], { sql: { type: "string" } }),
   SqlQueryResultExtensionContent: objectOf(["resultId", "rowCount", "totalRowCount", "columnCount", "columns", "schema", "truncated", "limit"], {
     resultId: { type: "string" }, rowCount: { type: "integer", format: "int64" }, totalRowCount: { type: "integer", format: "int64" },
@@ -782,8 +836,64 @@ const extensionContent = {
     total: { type: "integer", format: "int32" }, pending: { type: "integer", format: "int32" }, inProgress: { type: "integer", format: "int32" },
     completed: { type: "integer", format: "int32" }, progressPercent: { type: "integer", format: "int32" }, tasks: arrayOf(ref("TaskSummary")),
   }),
+  ConversationScheduleExtensionItem: objectOf(["scheduleUk", "kind", "status", "title", "zone", "revision"], {
+    scheduleUk: { type: "string" }, kind: { type: "string" }, status: { type: "string" }, title: { type: "string" },
+    fireAt: nullable({ type: "string" }), cron: nullable({ type: "string" }), zone: { type: "string" },
+    nextFireTime: nullable({ type: "string" }), lastFireTime: nullable({ type: "string" }),
+    revision: { type: "integer", format: "int64" },
+  }),
+  ConversationScheduleExtensionContent: objectOf(["operation", "schedules", "hasNext"], {
+    operation: stringEnum("CREATE_ONCE", "CREATE_RECURRING", "LIST", "PAUSE", "RESUME", "EDIT", "CANCEL"),
+    schedule: nullable(ref("ConversationScheduleExtensionItem")),
+    schedules: arrayOf(ref("ConversationScheduleExtensionItem")),
+    hasNext: { type: "boolean" },
+  }),
+  SubchunkMatch: objectOf(["id", "score", "type"], {
+    id: { type: "integer", format: "int64" }, score: { type: "number", format: "double" },
+    type: stringEnum("KEYWORD", "TRANSLATION", "QUESTION", "CUSTOM"),
+  }),
+  ChunkKnowledgeCitation: discriminatedObject("type", "CHUNK", ["chunkId", "fromSubchunk", "matchedSubchunks", "score", "source"], {
+    chunkId: { type: "integer", format: "int64" }, fromSubchunk: { type: "boolean" },
+    mainChunkScore: nullable({ type: "number", format: "double" }),
+    matchedSubchunks: arrayOf(ref("SubchunkMatch")),
+    score: { type: "number", format: "double" },
+    source: stringEnum("VECTOR", "FULLTEXT", "HYBRID", "GRAPH", "TRAJECTORY", "DIRECT"),
+    referenceId: { type: "integer", format: "int64" },
+  }),
+  EntityKnowledgeCitation: discriminatedObject("type", "ENTITY", ["entityId", "name", "entityType"], {
+    entityId: { type: "integer", format: "int64" }, name: { type: "string" }, entityType: { type: "string" },
+    description: nullable({ type: "string" }), referenceId: { type: "integer", format: "int64" },
+  }),
+  CommunityKnowledgeCitation: discriminatedObject("type", "COMMUNITY", ["communityId", "title"], {
+    communityId: { type: "integer", format: "int64" }, title: { type: "string" },
+    summary: nullable({ type: "string" }), referenceId: { type: "integer", format: "int64" },
+  }),
+  ClaimKnowledgeCitation: discriminatedObject("type", "CLAIM", ["claimId", "subject", "predicate"], {
+    claimId: { type: "integer", format: "int64" }, subject: { type: "string" }, predicate: { type: "string" },
+    value: nullable({ type: "string" }), referenceId: { type: "integer", format: "int64" },
+  }),
+  UnknownKnowledgeCitation: objectOf(["type", "rawJson"], {
+    type: { type: "string" }, rawJson: { type: "string", contentMediaType: "application/json" },
+  }),
+  ClientToolExecutionExtensionContent: objectOf(["callId", "toolName", "outcome"], {
+    callId: { type: "string" }, toolName: { type: "string" },
+    outcome: stringEnum("SUCCESS", "ERROR", "REJECTED", "TIMEOUT", "INTERRUPTED"),
+    summary: nullable({ type: "string", maxLength: 500 }),
+  }),
 };
 Object.assign(schemas, extensionContent);
+
+const knowledgeCitationKinds = [
+  ["CHUNK", "ChunkKnowledgeCitation"], ["ENTITY", "EntityKnowledgeCitation"],
+  ["COMMUNITY", "CommunityKnowledgeCitation"], ["CLAIM", "ClaimKnowledgeCitation"],
+];
+schemas.KnowledgeCitation = {
+  oneOf: [...knowledgeCitationKinds.map(([, name]) => ref(name)), ref("UnknownKnowledgeCitation")],
+  discriminator: {
+    propertyName: "type",
+    mapping: Object.fromEntries(knowledgeCitationKinds.map(([type, name]) => [type, `#/components/schemas/${name}`])),
+  },
+};
 
 const extensionKinds = [
   ["planApproval", "PlanApprovalExtensionContent"], ["askUserQuestion", "AskUserQuestionExtensionContent"],
@@ -792,20 +902,29 @@ const extensionKinds = [
   ["mathFormula", "MathFormulaExtensionContent"], ["mathResult", "MathResultExtensionContent"],
   ["jsRunScript", "JsRunScriptExtensionContent"], ["jsRunScriptResult", "JsRunScriptResultExtensionContent"],
   ["skillResource", "SkillResourceExtensionContent"], ["taskProgress", "TaskProgressExtensionContent"],
+  ["conversationSchedule", "ConversationScheduleExtensionContent"],
+  ["clientToolExecution", "ClientToolExecutionExtensionContent"],
 ];
 for (const [category, content] of extensionKinds) {
   schemas[`${content.replace("Content", "")}ToolExtension`] = discriminatedObject("category", category, ["content", "specialRender"], {
     content: ref(content), specialRender: { type: "boolean" },
   });
 }
+schemas.KnowledgeCitationExtensionToolExtension = discriminatedObject("category", "knowledgeCitation", ["content", "specialRender"], {
+  content: arrayOf(ref("KnowledgeCitation")), specialRender: { type: "boolean" },
+});
 schemas.UnknownToolExtension = objectOf(["category", "rawJson"], {
   category: { type: "string" }, rawJson: { type: "string", contentMediaType: "application/json" },
 });
+const toolExtensionEntries = [
+  ...extensionKinds.map(([category, content]) => [category, `${content.replace("Content", "")}ToolExtension`]),
+  ["knowledgeCitation", "KnowledgeCitationExtensionToolExtension"],
+];
 schemas.ToolExtension = {
-  oneOf: [...extensionKinds.map(([, content]) => ref(`${content.replace("Content", "")}ToolExtension`)), ref("UnknownToolExtension")],
+  oneOf: [...toolExtensionEntries.map(([, name]) => ref(name)), ref("UnknownToolExtension")],
   discriminator: {
     propertyName: "category",
-    mapping: Object.fromEntries(extensionKinds.map(([category, content]) => [category, `#/components/schemas/${content.replace("Content", "")}ToolExtension`])),
+    mapping: Object.fromEntries(toolExtensionEntries.map(([category, name]) => [category, `#/components/schemas/${name}`])),
   },
 };
 
@@ -837,7 +956,7 @@ const spec = {
   openapi: "3.1.0",
   info: {
     title: "Lingya Agents OpenAPI",
-    version: "1.1.0",
+    version: "1.2.0",
     description: [
       "本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。",
       "This contract describes the public Lingya Agents channel API for trusted servers. Requests use OPENAPI-HMAC-SHA256-V1 or short-lived channel tokens, and Studio administration endpoints are excluded. The online reference only displays requests and never collects or stores a secret in the browser.",
@@ -1127,6 +1246,7 @@ const parameterDescriptions = {
   shareId: "会话分享记录 ID。 / Conversation-share record ID.",
   planId: "等待审批的计划 ID。 / Pending plan-approval ID.",
   questionId: "等待回答的问题 ID。 / Pending question ID.",
+  callId: "等待执行的客户端工具调用 ID。 / Pending client-tool call ID.",
   fileId: "文件记录 ID。 / File record ID.",
   referenceId: "知识引用记录 ID。 / Knowledge-reference record ID.",
   citationType: "知识引用类型。 / Knowledge citation type.",
@@ -1170,6 +1290,8 @@ const exampleValues = {
   messageId: "message-demo-001", mimeType: "application/pdf", model: "example-model", modelDescription: "Example model used for integration",
   modelLabel: "Example model", modelName: "example-model", module: "ai-chat-attachments", nonce: "bm9uY2UtZm9yLWRvY3M",
   planMode: false, goalMode: false, password: "123456", path: "reports/quarterly-report.pdf", planId: "plan-demo-001", prefix: "reports/", probeId: "probe-demo-001",
+  callId: "call-demo-001", remainingSeconds: 55, timeoutSeconds: 60, accepted: true, pending: true,
+  outcome: "SUCCESS", readOnly: false, errorMessage: null,
   publishId: "publish-demo-001", query: "Summarize the quarterly report", question: "Should the plan continue?", questionDetails: "Review the proposed steps.",
   questionId: "question-demo-001", rawJson: "{}", referenceId: 1001, resultId: "sql-result-demo-001", serverName: "lingtong.lingya.tech",
   shareCode: "share-demo-code", shareId: 1001, status: "COMPLETED", summary: "Example summary", title: "Quarterly report summary",
@@ -1180,7 +1302,7 @@ const exampleValues = {
 
 const parameterExamples = {
   channelId: "11111111-2222-4333-8444-555555555555", conversationId: "conversation-demo-001", messageId: "message-demo-001",
-  asyncTaskId: "task-demo-001", subagentTaskId: "subagent-task-demo-001", resultId: "sql-result-demo-001", shareId: 1001, planId: "plan-demo-001", questionId: "question-demo-001",
+  asyncTaskId: "task-demo-001", subagentTaskId: "subagent-task-demo-001", resultId: "sql-result-demo-001", shareId: 1001, planId: "plan-demo-001", questionId: "question-demo-001", callId: "call-demo-001",
   fileId: 1001, referenceId: 1001, citationType: "KNOWLEDGE_BASE", current: 0, size: 30, orderBy: ["lastUpdateTime"],
   orderDirection: "DESC", orderNullHandling: "NATIVE", keyword: "quarterly", status: "COMPLETED", force: true, format: "CSV",
   Accept: "text/csv", contentMd5: "1B2M2Y8AsgTpgAmY7PhCfg==", prefix: "reports/", path: "reports/quarterly-report.pdf",
@@ -1304,8 +1426,13 @@ curl --request ${method.toUpperCase()} "${"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?$
 
 const words = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").toLowerCase();
 const describeField = (name) => `${fieldLabels[name] ?? `字段 ${name} / ${words(name)} field`}。`;
-// Explicit value maps (presign form fields) stay open; every other object schema is closed.
-const openObjectMaps = new Set([schemas.GeneratePreSignedUrlOutput.properties.formFields]);
+// Explicit value maps (presign form fields and dynamic client-tool payloads) stay open; every other object schema is closed.
+const openObjectMaps = new Set([
+  schemas.GeneratePreSignedUrlOutput.properties.formFields,
+  schemas.ClientToolDefinitionInput.properties.inputSchema,
+  schemas.ClientContextInput.properties.state,
+  schemas.AiChatAwaitingClientActionBriefEvent.properties.arguments,
+]);
 const walkSchema = (node, propertyName) => {
   if (!node || typeof node !== "object" || Array.isArray(node)) return;
   if (propertyName && !node.description?.includes(" / ")) node.description = `${describeField(propertyName)}${node.description ? ` ${node.description}` : ""}`;

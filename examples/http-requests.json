@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "baseUrl": "https://lingtong.lingya.tech",
   "warning": "Use credentials only on a trusted server. Never expose OPENAPI_SK in a browser or untrusted client.",
   "operations": [
@@ -67,6 +67,13 @@
             ]
           },
           "asrConfigId": 1,
+          "imageToolsetCapabilities": {
+            "enabled": true,
+            "canReferenceEdit": true,
+            "maxReferenceImages": 0,
+            "regionEditStrategy": "DISABLED",
+            "supportsLockRegion": true
+          },
           "goal": {
             "supported": true,
             "continuationEnabled": true
@@ -107,7 +114,14 @@
             "frequencyPenalty": -2,
             "presencePenalty": -2
           },
-          "planMode": false
+          "planMode": false,
+          "imageToolsetCapabilities": {
+            "enabled": true,
+            "canReferenceEdit": true,
+            "maxReferenceImages": 0,
+            "regionEditStrategy": "DISABLED",
+            "supportsLockRegion": true
+          }
         }
       }
     },
@@ -151,10 +165,50 @@
             }
           ],
           "conversationGroupId": 1,
-          "clientMessageId": "example"
+          "clientMessageId": "example",
+          "imageEditIntents": [
+            {
+              "sourcePath": "example",
+              "sourceFileId": 1,
+              "editMode": "REFERENCE_EDIT",
+              "maskBoxes": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                }
+              ],
+              "maskFileId": 1
+            }
+          ],
+          "clientTools": [
+            {
+              "name": "form_patch_fields",
+              "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  }
+                }
+              },
+              "readOnly": false,
+              "timeoutSeconds": 60
+            }
+          ],
+          "clientContext": {
+            "type": "form",
+            "revision": "v1",
+            "summary": "Expense claim draft",
+            "state": {
+              "amount": 500
+            }
+          }
         },
-        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}",
-        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
       },
       "response": {
         "status": "201",
@@ -209,10 +263,50 @@
             }
           ],
           "conversationGroupId": 1,
-          "clientMessageId": "example"
+          "clientMessageId": "example",
+          "imageEditIntents": [
+            {
+              "sourcePath": "example",
+              "sourceFileId": 1,
+              "editMode": "REFERENCE_EDIT",
+              "maskBoxes": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                }
+              ],
+              "maskFileId": 1
+            }
+          ],
+          "clientTools": [
+            {
+              "name": "form_patch_fields",
+              "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  }
+                }
+              },
+              "readOnly": false,
+              "timeoutSeconds": 60
+            }
+          ],
+          "clientContext": {
+            "type": "form",
+            "revision": "v1",
+            "summary": "Expense claim draft",
+            "state": {
+              "amount": 500
+            }
+          }
         },
-        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}",
-        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
       },
       "response": {
         "status": "201",
@@ -325,6 +419,29 @@
               "fileSize": 0,
               "fileName": "quarterly-report.pdf",
               "mimeType": "application/pdf"
+            }
+          ],
+          "imageEditIntents": [
+            {
+              "sourcePath": "example",
+              "sourceFileId": 1,
+              "resolvedSourceFileId": 1,
+              "sourceFileName": "example",
+              "sourceMimeType": "example",
+              "sourceFileSize": 0,
+              "editMode": "REPAINT_SELECTED",
+              "maskBoxes": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                }
+              ],
+              "maskFileId": 1,
+              "maskPath": "example",
+              "maskFileName": "example",
+              "maskFileSize": 0
             }
           ],
           "executionType": "USER_MESSAGE",
@@ -1691,6 +1808,29 @@
                   "mimeType": "application/pdf"
                 }
               ],
+              "imageEditIntents": [
+                {
+                  "sourcePath": "example",
+                  "sourceFileId": 1,
+                  "resolvedSourceFileId": 1,
+                  "sourceFileName": "example",
+                  "sourceMimeType": "example",
+                  "sourceFileSize": 0,
+                  "editMode": "REPAINT_SELECTED",
+                  "maskBoxes": [
+                    {
+                      "x": 0,
+                      "y": 0,
+                      "width": 0,
+                      "height": 0
+                    }
+                  ],
+                  "maskFileId": 1,
+                  "maskPath": "example",
+                  "maskFileName": "example",
+                  "maskFileSize": 0
+                }
+              ],
               "executionType": "USER_MESSAGE",
               "createdTime": "2026-01-15T08:00:00Z"
             }
@@ -1736,6 +1876,29 @@
                       "fileSize": 0,
                       "fileName": "quarterly-report.pdf",
                       "mimeType": "application/pdf"
+                    }
+                  ],
+                  "imageEditIntents": [
+                    {
+                      "sourcePath": "example",
+                      "sourceFileId": 1,
+                      "resolvedSourceFileId": 1,
+                      "sourceFileName": "example",
+                      "sourceMimeType": "example",
+                      "sourceFileSize": 0,
+                      "editMode": "REPAINT_SELECTED",
+                      "maskBoxes": [
+                        {
+                          "x": 0,
+                          "y": 0,
+                          "width": 0,
+                          "height": 0
+                        }
+                      ],
+                      "maskFileId": 1,
+                      "maskPath": "example",
+                      "maskFileName": "example",
+                      "maskFileSize": 0
                     }
                   ],
                   "executionType": "USER_MESSAGE",
@@ -2754,7 +2917,7 @@
                 "wakeModeSource": "INITIAL",
                 "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                 "status": "PENDING",
-                "errorMessage": "example",
+                "errorMessage": null,
                 "createdTime": "2026-01-15T08:00:00Z"
               },
               "missedTime": "2026-01-15T08:00:00Z"
@@ -2808,7 +2971,7 @@
             "wakeModeSource": "INITIAL",
             "wakeDeliveredTime": "2026-01-15T08:00:00Z",
             "status": "PENDING",
-            "errorMessage": "example",
+            "errorMessage": null,
             "createdTime": "2026-01-15T08:00:00Z"
           },
           "missedTime": "2026-01-15T08:00:00Z"
@@ -2863,7 +3026,7 @@
             "wakeModeSource": "INITIAL",
             "wakeDeliveredTime": "2026-01-15T08:00:00Z",
             "status": "PENDING",
-            "errorMessage": "example",
+            "errorMessage": null,
             "createdTime": "2026-01-15T08:00:00Z"
           },
           "missedTime": "2026-01-15T08:00:00Z"
@@ -2898,7 +3061,7 @@
               "wakeModeSource": "INITIAL",
               "wakeDeliveredTime": "2026-01-15T08:00:00Z",
               "status": "PENDING",
-              "errorMessage": "example",
+              "errorMessage": null,
               "createdTime": "2026-01-15T08:00:00Z"
             }
           ],
@@ -2953,7 +3116,7 @@
             "wakeModeSource": "INITIAL",
             "wakeDeliveredTime": "2026-01-15T08:00:00Z",
             "status": "PENDING",
-            "errorMessage": "example",
+            "errorMessage": null,
             "createdTime": "2026-01-15T08:00:00Z"
           },
           "missedTime": "2026-01-15T08:00:00Z"
@@ -3004,7 +3167,7 @@
             "wakeModeSource": "INITIAL",
             "wakeDeliveredTime": "2026-01-15T08:00:00Z",
             "status": "PENDING",
-            "errorMessage": "example",
+            "errorMessage": null,
             "createdTime": "2026-01-15T08:00:00Z"
           },
           "missedTime": "2026-01-15T08:00:00Z"
@@ -3056,7 +3219,7 @@
             "wakeModeSource": "INITIAL",
             "wakeDeliveredTime": "2026-01-15T08:00:00Z",
             "status": "PENDING",
-            "errorMessage": "example",
+            "errorMessage": null,
             "createdTime": "2026-01-15T08:00:00Z"
           },
           "missedTime": "2026-01-15T08:00:00Z"
@@ -3265,6 +3428,29 @@
                       "mimeType": "application/pdf"
                     }
                   ],
+                  "imageEditIntents": [
+                    {
+                      "sourcePath": "example",
+                      "sourceFileId": 1,
+                      "resolvedSourceFileId": 1,
+                      "sourceFileName": "example",
+                      "sourceMimeType": "example",
+                      "sourceFileSize": 0,
+                      "editMode": "REPAINT_SELECTED",
+                      "maskBoxes": [
+                        {
+                          "x": 0,
+                          "y": 0,
+                          "width": 0,
+                          "height": 0
+                        }
+                      ],
+                      "maskFileId": 1,
+                      "maskPath": "example",
+                      "maskFileName": "example",
+                      "maskFileSize": 0
+                    }
+                  ],
                   "executionType": "USER_MESSAGE",
                   "createdTime": "2026-01-15T08:00:00Z"
                 }
@@ -3406,6 +3592,82 @@
             "size": 0,
             "total": 0
           }
+        }
+      }
+    },
+    {
+      "operationId": "getClientToolStatus",
+      "group": "Interactions",
+      "method": "GET",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/client-tool/{callId}/status",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/call-demo-001/status",
+        "rawQuery": "conversationId=conversation-demo-001&messageId=message-demo-001",
+        "contentType": "",
+        "body": null,
+        "rawHttp": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/call-demo-001/status?conversationId=conversation-demo-001&messageId=message-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/call-demo-001/status\"\nRAW_QUERY=\"conversationId=conversation-demo-001&messageId=message-demo-001\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "pending": true,
+          "callId": "call-demo-001",
+          "toolCallId": "tool-call-demo-001",
+          "toolName": "example-tool",
+          "arguments": {
+            "amount": 500
+          },
+          "serverNow": "2026-01-15T08:00:00Z",
+          "remainingSeconds": 55
+        }
+      }
+    },
+    {
+      "operationId": "submitClientToolResult",
+      "group": "Interactions",
+      "method": "POST",
+      "path": "/api/agents/channel/openapi/v1/{channelId}/chat/client-tool/result",
+      "request": {
+        "rawPath": "/api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/result",
+        "rawQuery": "",
+        "contentType": "application/json",
+        "body": {
+          "callId": "call-demo-001",
+          "conversationId": "conversation-demo-001",
+          "messageId": "message-demo-001",
+          "status": "SUCCESS",
+          "output": {
+            "applied": [
+              "/amount"
+            ],
+            "currentRevision": "v2"
+          },
+          "errorMessage": null,
+          "updatedContext": {
+            "type": "form",
+            "revision": "v1",
+            "summary": "Expense claim draft",
+            "state": {
+              "amount": 500
+            }
+          }
+        },
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/result HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/result\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+      },
+      "response": {
+        "status": "200",
+        "mediaTypes": [
+          "application/json"
+        ],
+        "body": {
+          "accepted": true,
+          "code": "ACCEPTED",
+          "message": "Example response"
         }
       }
     }

@@ -31,7 +31,7 @@ import httpx
 from pydantic import BaseModel
 from typing_extensions import deprecated
 
-from lingya_agents_sdk.events import AiChatBriefEvent, decode_ai_chat_brief_event
+from lingya_agents_sdk.events import AiChatBriefEvent, decode_ai_chat_brief_event, decode_response_model
 from lingya_agents_sdk.lifecycle import ApiError as ApiError
 from lingya_agents_sdk.lifecycle import (
     DownloadResponse,
@@ -308,7 +308,7 @@ class AgentsUserClient:
         """
         response = self._raw_response(method, suffix, body, query)
         try:
-            return response_type.model_validate_json(response.content)
+            return decode_response_model(response_type, response.content)
         except ValueError:
             raise ApiError(method, suffix, kind="protocol") from None
 

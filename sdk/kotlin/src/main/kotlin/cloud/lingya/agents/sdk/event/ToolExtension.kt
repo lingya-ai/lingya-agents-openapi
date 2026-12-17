@@ -1,9 +1,12 @@
 package cloud.lingya.agents.sdk.event
 
 import cloud.lingya.agents.sdk.generated.model.AskUserQuestionExtensionToolExtension
+import cloud.lingya.agents.sdk.generated.model.ClientToolExecutionExtensionToolExtension
+import cloud.lingya.agents.sdk.generated.model.ConversationScheduleExtensionToolExtension
 import cloud.lingya.agents.sdk.generated.model.ImageGenerationExtensionToolExtension
 import cloud.lingya.agents.sdk.generated.model.JsRunScriptExtensionToolExtension
 import cloud.lingya.agents.sdk.generated.model.JsRunScriptResultExtensionToolExtension
+import cloud.lingya.agents.sdk.generated.model.KnowledgeCitationExtensionToolExtension
 import cloud.lingya.agents.sdk.generated.model.MathFormulaExtensionToolExtension
 import cloud.lingya.agents.sdk.generated.model.MathResultExtensionToolExtension
 import cloud.lingya.agents.sdk.generated.model.PlanApprovalExtensionToolExtension
@@ -48,6 +51,12 @@ public sealed interface ToolExtension {
     public data class SkillResource(public val value: SkillResourceExtensionToolExtension) : ToolExtension { override val category: String = "skillResource" }
     /** 任务进度扩展。 / Task-progress extension. */
     public data class TaskProgress(public val value: TaskProgressExtensionToolExtension) : ToolExtension { override val category: String = "taskProgress" }
+    /** 会话日程扩展。 / Conversation-schedule extension. */
+    public data class ConversationSchedule(public val value: ConversationScheduleExtensionToolExtension) : ToolExtension { override val category: String = "conversationSchedule" }
+    /** 知识库引用扩展。 / Knowledge-citation extension. */
+    public data class KnowledgeCitation(public val value: KnowledgeCitationExtensionToolExtension) : ToolExtension { override val category: String = "knowledgeCitation" }
+    /** 客户端工具执行终态摘要扩展。 / Client-tool execution summary extension. */
+    public data class ClientToolExecution(public val value: ClientToolExecutionExtensionToolExtension) : ToolExtension { override val category: String = "clientToolExecution" }
 
     /** 未知扩展，保留完整原始 JSON。 / Unknown extension retaining its complete raw JSON. */
     public data class Unknown(override val category: String, public val rawJson: String) : ToolExtension
@@ -75,6 +84,9 @@ private fun decodeToolExtension(mapper: ObjectMapper, rawJson: String): ToolExte
         "jsRunScriptResult" -> ToolExtension.JsRunScriptResult(mapper.readValue(rawJson, JsRunScriptResultExtensionToolExtension::class.java))
         "skillResource" -> ToolExtension.SkillResource(mapper.readValue(rawJson, SkillResourceExtensionToolExtension::class.java))
         "taskProgress" -> ToolExtension.TaskProgress(mapper.readValue(rawJson, TaskProgressExtensionToolExtension::class.java))
+        "conversationSchedule" -> ToolExtension.ConversationSchedule(mapper.readValue(rawJson, ConversationScheduleExtensionToolExtension::class.java))
+        "knowledgeCitation" -> ToolExtension.KnowledgeCitation(mapper.readValue(rawJson, KnowledgeCitationExtensionToolExtension::class.java))
+        "clientToolExecution" -> ToolExtension.ClientToolExecution(mapper.readValue(rawJson, ClientToolExecutionExtensionToolExtension::class.java))
         else -> ToolExtension.Unknown(category, rawJson)
     }
 }

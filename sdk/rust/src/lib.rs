@@ -30,6 +30,7 @@ pub use events::LingyaAiChatBriefEvent;
 #[deprecated(note = "use ToolExtension")]
 pub use events::LingyaToolExtension;
 pub use events::{
-    decode_ai_chat_brief_event, decode_tool_extension, AiChatBriefEvent, ToolExtension,
+    decode_ai_chat_brief_event, decode_tool_extension, AiChatBriefEvent, KnowledgeCitation,
+    KnowledgeCitationToolExtension, ToolExtension,
 };
 pub use reqwest::Method as HttpMethod;

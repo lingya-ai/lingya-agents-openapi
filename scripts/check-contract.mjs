@@ -18,8 +18,8 @@ const operations = Object.entries(yaml.paths).flatMap(([path, item]) =>
     .map(([method, operation]) => ({ path, method, operation })),
 );
 
-if (yaml.info.version !== "1.1.0") throw new Error(`Expected contract version 1.1.0, found ${yaml.info.version}`);
-if (operations.length !== 79) throw new Error(`Expected 79 operations, found ${operations.length}`);
+if (yaml.info.version !== "1.2.0") throw new Error(`Expected contract version 1.2.0, found ${yaml.info.version}`);
+if (operations.length !== 81) throw new Error(`Expected 81 operations, found ${operations.length}`);
 if (yaml.tags.length !== 10) throw new Error(`Expected 10 business groups, found ${yaml.tags.length}`);
 const ids = operations.map(({ operation }) => operation.operationId);
 if (new Set(ids).size !== ids.length) throw new Error("operationId values must be unique");
@@ -28,8 +28,25 @@ if (operations.some(({ path }) => path.includes("/shares"))) throw new Error("Op
 for (const type of ["chat-client-request", "chat-client-response"]) {
   if (schema.AiChatBriefEvent.discriminator.mapping[type]) throw new Error(`Internal event exposed: ${type}`);
 }
-for (const name of ["planMode", "goalMode"]) {
+for (const name of ["planMode", "goalMode", "imageEditIntents", "clientTools", "clientContext"]) {
   if (!schema.AiChatInput.properties[name]) throw new Error(`Missing chat mode: ${name}`);
+}
+for (const type of ["tool-execution-awaiting-client-action", "user-steer"]) {
+  if (!schema.AiChatBriefEvent.discriminator.mapping[type]) {
+    throw new Error(`Missing ${type} event mapping`);
+  }
+}
+for (const category of ["conversationSchedule", "knowledgeCitation", "clientToolExecution"]) {
+  if (!schema.ToolExtension.discriminator.mapping[category]) {
+    throw new Error(`Missing ${category} tool extension mapping`);
+  }
+}
+if (!schema.ClientContextInput.required.includes("state")) {
+  throw new Error("ClientContextInput.state must be required to match backend @NotNull");
+}
+const submitClientTool = manifest.find(({ operationId }) => operationId === "submitClientToolResult");
+if (submitClientTool?.response.status !== "200" || submitClientTool.response.schema !== "ClientToolResultOutput") {
+  throw new Error("submitClientToolResult must return 200 ClientToolResultOutput");
 }
 if (!schema.UpdateConversationGroupInput.required.includes("groupId")) throw new Error("Ungrouping requires an explicitly present groupId");
 if (!schema.ConversationUserMessage.properties.metadata || schema.ConversationUserMessage.properties.metadataRawJson) throw new Error("Message metadata must match the backend JSON object");
@@ -104,8 +121,16 @@ if (JSON.stringify(yaml) !== JSON.stringify(json)) throw new Error("YAML and JSO
 
 // A typed map (additionalProperties value schema) is closed over key names but still strongly typed.
 const isTypedMap = (node) => node.type === "object" && typeof node.additionalProperties === "object" && node.additionalProperties !== null;
-// Message metadata and presign metadata are caller-defined JSON maps; every other object must be closed.
-const freeFormLocations = new Set(["ConversationUserMessage.metadata", "GeneratePreSignedUrlInput.metadata"]);
+// Message metadata, presign metadata, and client-tool JSON Schema/arguments/state/output payloads are caller-defined JSON maps; every other object must be closed.
+const freeFormLocations = new Set([
+  "ConversationUserMessage.metadata",
+  "GeneratePreSignedUrlInput.metadata",
+  "ClientToolDefinitionInput.inputSchema",
+  "ClientContextInput.state",
+  "AiChatAwaitingClientActionBriefEvent.arguments",
+  "ClientToolCallStatusOutput.arguments",
+  "ClientToolResultInput.output",
+]);
 const inspectSchema = (node, location) => {
   if (!node || typeof node !== "object" || Array.isArray(node)) return;
   if (!freeFormLocations.has(location) && node.additionalProperties !== undefined && node.additionalProperties !== false && !isTypedMap(node)) throw new Error(`Free-form object is forbidden: ${location}`);
@@ -188,7 +213,7 @@ for (const [example, requestSchema, responseSchema] of legacyExamples) {
 if (html.includes("<script src=") || html.includes("fonts.googleapis.com") || html.includes("cdn.redoc.ly")) throw new Error("Generated HTML must not depend on remote runtime assets");
 for (const tag of yaml.tags) if (!html.includes(`\"name\":\"${tag.name}\"`)) throw new Error(`HTML is missing group ${tag.name}`);
 for (const id of ids) if (!html.includes(`\"operationId\":\"${id}\"`)) throw new Error(`HTML is missing operation ${id}`);
-if ((html.match(/\"x-codeSamples\"/g) ?? []).length < 79) throw new Error("HTML must embed code samples for all 79 operations");
+if ((html.match(/\"x-codeSamples\"/g) ?? []).length < 81) throw new Error("HTML must embed code samples for all 81 operations");
 for (const item of vectors.cases) if (html.includes(item.secret)) throw new Error(`Generated HTML contains a golden-vector secret: ${item.name}`);
 
 console.log(`Validated ${operations.length} operations, ${yaml.tags.length} groups, ${vectors.cases.length} HMAC vectors, and ${httpExamples.operations.length * 2} HTTP samples.`);

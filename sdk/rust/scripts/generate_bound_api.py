@@ -277,3 +277,142 @@ lines.extend([
 ])
 OUTPUT.write_text("\n".join(lines), encoding="utf-8")
 subprocess.run(["rustfmt", "--edition", "2021", str(OUTPUT)], check=True)
+
+
+def _patch_tagged_enum(
+    filename: str,
+    enum_name: str,
+    tag_field: str,
+    variants: list[tuple[str, str, str]],
+    unknown_variant: tuple[str, str] | None,
+) -> None:
+    """Replace serde's internally-tagged Deserialize with RawValue dispatch so inner discriminator fields and unknown variants work."""
+    path = ROOT / "src/models" / filename
+    source = path.read_text(encoding="utf-8")
+    source = source.replace(
+        f'#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]\n#[serde(tag = "{tag_field}")]',
+        "#[derive(Clone, Debug, PartialEq, Serialize)]\n#[serde(untagged)]",
+    )
+    source = re.sub(r'    #\[serde\(rename = "[^"]+"\)\]\n', "", source)
+    arms = "\n".join(
+        f'            "{wire}" => Ok(Self::{variant}(Box::new(serde_json::from_str::<models::{model}>(raw.get()).map_err(serde::de::Error::custom)?))),'
+        for wire, variant, model in variants
+    )
+    if unknown_variant is not None:
+        u_variant, u_model = unknown_variant
+        fallback = (
+            f"            _ => Ok(Self::{u_variant}(Box::new(models::{u_model}::new("
+            "tag, raw.get().to_owned())))),"
+        )
+    else:
+        fallback = (
+            '            other => Err(serde::de::Error::custom(format!("unknown '
+            f'{enum_name} {tag_field}: {{other}}"))),'
+        )
+    deserializer = f"""
+impl<'de> Deserialize<'de> for {enum_name} {{
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {{
+        #[derive(Deserialize)]
+        struct TagEnvelope {{
+            #[serde(rename = "{tag_field}")]
+            tag: String,
+        }}
+
+        let raw = Box::<serde_json::value::RawValue>::deserialize(deserializer)?;
+        let tag = serde_json::from_str::<TagEnvelope>(raw.get())
+            .map_err(serde::de::Error::custom)?
+            .tag;
+        match tag.as_str() {{
+{arms}
+{fallback}
+        }}
+    }}
+}}
+"""
+    path.write_text(source + deserializer, encoding="utf-8")
+    subprocess.run(["rustfmt", "--edition", "2021", str(path)], check=True)
+
+
+_patch_tagged_enum(
+    "ai_chat_brief_event.rs",
+    "AiChatBriefEvent",
+    "type",
+    [
+        ("user-query", "UserQuery", "AiChatUserQueryBriefEvent"),
+        ("compressor-context-start", "CompressorContextStart", "AiChatCompressorContextStartBriefEvent"),
+        ("compressor-context-end", "CompressorContextEnd", "AiChatCompressorContextEndBriefEvent"),
+        ("compactor-warning", "CompactorWarning", "AiChatCompactorWarningBriefEvent"),
+        ("manual-interrupt", "ManualInterrupt", "AiChatManualInterruptBriefEvent"),
+        ("error", "Error", "AiChatErrorBriefEvent"),
+        ("start", "Start", "AiChatStartBriefEvent"),
+        ("think", "Think", "AiChatThinkBriefEvent"),
+        ("message", "Message", "AiChatMessageBriefEvent"),
+        ("tool-execution", "ToolExecution", "AiChatToolExecutionBriefEvent"),
+        ("tool-execution-sub-agent-call", "ToolExecutionSubAgentCall", "AiChatSubAgentCallBriefEvent"),
+        ("tool-execution-awaiting-user-input", "ToolExecutionAwaitingUserInput", "AiChatAwaitingInputBriefEvent"),
+        (
+            "tool-execution-awaiting-client-action",
+            "ToolExecutionAwaitingClientAction",
+            "AiChatAwaitingClientActionBriefEvent",
+        ),
+        ("user-steer", "UserSteer", "AiChatUserSteerBriefEvent"),
+        ("end", "End", "AiChatEndBriefEvent"),
+    ],
+    ("UnknownAiChatBriefEvent", "UnknownAiChatBriefEvent"),
+)
+_patch_tagged_enum(
+    "tool_extension.rs",
+    "ToolExtension",
+    "category",
+    [
+        ("planApproval", "PlanApproval", "PlanApprovalExtensionToolExtension"),
+        ("askUserQuestion", "AskUserQuestion", "AskUserQuestionExtensionToolExtension"),
+        ("imageGeneration", "ImageGeneration", "ImageGenerationExtensionToolExtension"),
+        ("sqlQuery", "SqlQuery", "SqlQueryExtensionToolExtension"),
+        ("sqlQueryResult", "SqlQueryResult", "SqlQueryResultExtensionToolExtension"),
+        ("sqlChartResult", "SqlChartResult", "SqlChartResultExtensionToolExtension"),
+        ("mathFormula", "MathFormula", "MathFormulaExtensionToolExtension"),
+        ("mathResult", "MathResult", "MathResultExtensionToolExtension"),
+        ("jsRunScript", "JsRunScript", "JsRunScriptExtensionToolExtension"),
+        ("jsRunScriptResult", "JsRunScriptResult", "JsRunScriptResultExtensionToolExtension"),
+        ("skillResource", "SkillResource", "SkillResourceExtensionToolExtension"),
+        ("taskProgress", "TaskProgress", "TaskProgressExtensionToolExtension"),
+        ("conversationSchedule", "ConversationSchedule", "ConversationScheduleExtensionToolExtension"),
+        ("clientToolExecution", "ClientToolExecution", "ClientToolExecutionExtensionToolExtension"),
+        ("knowledgeCitation", "KnowledgeCitation", "KnowledgeCitationExtensionToolExtension"),
+    ],
+    ("UnknownToolExtension", "UnknownToolExtension"),
+)
+_patch_tagged_enum(
+    "knowledge_citation.rs",
+    "KnowledgeCitation",
+    "type",
+    [
+        ("CHUNK", "Chunk", "ChunkKnowledgeCitation"),
+        ("ENTITY", "Entity", "EntityKnowledgeCitation"),
+        ("COMMUNITY", "Community", "CommunityKnowledgeCitation"),
+        ("CLAIM", "Claim", "ClaimKnowledgeCitation"),
+    ],
+    ("UnknownKnowledgeCitation", "UnknownKnowledgeCitation"),
+)
+_patch_tagged_enum(
+    "chart_column_data.rs",
+    "ChartColumnData",
+    "type",
+    [
+        ("STRING", "String", "StringChartColumn"),
+        ("INTEGER", "Integer", "IntegerChartColumn"),
+        ("LONG", "Integer", "IntegerChartColumn"),
+        ("DECIMAL", "Decimal", "DecimalChartColumn"),
+        ("DOUBLE", "Double", "DoubleChartColumn"),
+        ("BOOLEAN", "Boolean", "BooleanChartColumn"),
+        ("LOCAL_DATE", "LocalDate", "LocalDateChartColumn"),
+        ("LOCAL_DATE_TIME", "LocalDateTime", "LocalDateTimeChartColumn"),
+        ("LOCAL_TIME", "LocalTime", "LocalTimeChartColumn"),
+        ("INSTANT", "Instant", "InstantChartColumn"),
+    ],
+    None,
+)

@@ -1,5 +1,6 @@
 package cloud.lingya.agents.sdk.event
 
+import cloud.lingya.agents.sdk.generated.model.AiChatAwaitingClientActionBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatAwaitingInputBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatCompactorWarningBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatCompressorContextEndBriefEvent
@@ -13,6 +14,7 @@ import cloud.lingya.agents.sdk.generated.model.AiChatSubAgentCallBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatThinkBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatToolExecutionBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatUserQueryBriefEvent
+import cloud.lingya.agents.sdk.generated.model.AiChatUserSteerBriefEvent
 import com.fasterxml.jackson.core.JsonParser
 import com.fasterxml.jackson.databind.DeserializationContext
 import com.fasterxml.jackson.databind.JsonDeserializer
@@ -36,6 +38,8 @@ public class AiChatEventDecoder(public val objectMapper: ObjectMapper) {
             "tool-execution" -> AiChatBriefEvent.ToolExecution(read(data))
             "tool-execution-sub-agent-call" -> AiChatBriefEvent.SubAgentCall(read(data))
             "tool-execution-awaiting-user-input" -> AiChatBriefEvent.AwaitingUserInput(read(data))
+            "tool-execution-awaiting-client-action" -> AiChatBriefEvent.AwaitingClientAction(read(data))
+            "user-steer" -> AiChatBriefEvent.UserSteer(read(data))
             "end" -> AiChatBriefEvent.End(read(data))
             else -> AiChatBriefEvent.Unknown(type, data)
         }

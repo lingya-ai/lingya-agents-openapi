@@ -246,9 +246,11 @@ public class AgentsUserClient internal constructor(
             val url = baseUrl.newBuilder().addPathSegments("api/agents/channel/openapi/v1").addPathSegment(channelId)
                 .addPathSegments("chat/conversations").addPathSegment(conversationId).addPathSegments("stream/ws").addQueryParameter("messageId", input.messageId).build()
             val request = Request.Builder().url(url).apply { if (token != null) header("Sec-WebSocket-Protocol", "xlt-openapi-token.$token") }.build()
+            val signingInterceptors = transport.networkInterceptors.filterIsInstance<OpenApiSigningInterceptor>()
             val client = transport.newBuilder().apply {
                 interceptors().removeAll { it is OpenApiTokenInterceptor }
-                networkInterceptors().removeAll { it is TokenAttemptInterceptor }
+                networkInterceptors().removeAll { it is TokenAttemptInterceptor || it is OpenApiSigningInterceptor }
+                signingInterceptors.forEach { addInterceptor(it) }
             }.build()
             emitAll(callbackFlow {
                 var ready = false

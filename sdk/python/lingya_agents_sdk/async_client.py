@@ -12,7 +12,7 @@ import httpx
 from pydantic import BaseModel
 
 from .client import AgentsUserClient, HmacAuth, OpenApiCredentials, QueryParameter, RequestBody, TokenContext
-from .events import AiChatBriefEvent, decode_ai_chat_brief_event
+from .events import AiChatBriefEvent, decode_ai_chat_brief_event, decode_response_model
 from .lifecycle import (
     ApiError,
     DownloadResponse,
@@ -240,7 +240,7 @@ class AsyncAgentsUserClient:
     ) -> ModelT:
         response = await self._raw_response(method, suffix, body, query)
         try:
-            return response_type.model_validate_json(response.content)
+            return decode_response_model(response_type, response.content)
         except ValueError:
             raise ApiError(method, suffix, kind="protocol") from None
 

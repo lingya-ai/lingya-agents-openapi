@@ -1,5 +1,6 @@
 package cloud.lingya.agents.sdk.event
 
+import cloud.lingya.agents.sdk.generated.model.AiChatAwaitingClientActionBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatAwaitingInputBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatCompactorWarningBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatCompressorContextEndBriefEvent
@@ -13,6 +14,7 @@ import cloud.lingya.agents.sdk.generated.model.AiChatSubAgentCallBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatThinkBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatToolExecutionBriefEvent
 import cloud.lingya.agents.sdk.generated.model.AiChatUserQueryBriefEvent
+import cloud.lingya.agents.sdk.generated.model.AiChatUserSteerBriefEvent
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 
 /**
@@ -61,6 +63,12 @@ public sealed interface AiChatBriefEvent {
 
     /** 等待用户回答的工具事件。 / Tool event waiting for user input. */
     public data class AwaitingUserInput(public val value: AiChatAwaitingInputBriefEvent) : AiChatBriefEvent { override val type: String = "tool-execution-awaiting-user-input" }
+
+    /** 等待客户端工具执行的事件。 / Tool event waiting for a client-side tool action. */
+    public data class AwaitingClientAction(public val value: AiChatAwaitingClientActionBriefEvent) : AiChatBriefEvent { override val type: String = "tool-execution-awaiting-client-action" }
+
+    /** 用户插队事件。 / User-steer inline message event. */
+    public data class UserSteer(public val value: AiChatUserSteerBriefEvent) : AiChatBriefEvent { override val type: String = "user-steer" }
 
     /** 消息执行结束事件。 / Message-execution completion event. */
     public data class End(public val value: AiChatEndBriefEvent) : AiChatBriefEvent { override val type: String = "end" }

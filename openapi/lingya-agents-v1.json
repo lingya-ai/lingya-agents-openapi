@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Lingya Agents OpenAPI",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。\n\nThis contract describes the public Lingya Agents channel API for trusted servers. Requests use OPENAPI-HMAC-SHA256-V1 or short-lived channel tokens, and Studio administration endpoints are excluded. The online reference only displays requests and never collects or stores a secret in the browser.\n\n## 快速开始 / Quick start\n\n1. 读取 Configuration，确认模型和附件限制。 / Read Configuration to discover model and attachment limits.\n\n2. 在本地固定最终 method、raw path、raw query、Content-Type 和 body 字节，再生成签名。 / Finalize method, raw path, raw query, Content-Type, and body bytes locally before signing.\n\n3. 按业务分组调用接口；SSE 断开后使用 Events 补取。 / Call the appropriate business group and use Events for recovery after an SSE disconnect.\n\n## 签名生成规则 / HTTP request signing\n\n使用普通 HTTP 客户端时，必须先确定最终请求方法、原始路径、原始查询串、Content-Type 和请求体字节，再计算签名。签名后不得再次序列化 JSON、重排或重新编码查询参数，也不得改写路径。\n\nWhen using a regular HTTP client, finalize the method, raw path, raw query, Content-Type, and body bytes before signing. Do not reserialize JSON, reorder or re-encode query parameters, or rewrite the path after signing.\n\n### 固定请求字节 / Finalize the wire request\n\n路径使用实际发送的 path（含路径变量的百分号编码）；查询串不含开头的 `?`，保留参数顺序及实际编码。无请求体时，body 字节为空，Content-Type 也为空；有请求体时，对实际发送的同一组字节计算摘要。请求体上限为 2 MiB，不支持 Content-Encoding。\n\nUse the exact path sent on the wire, including percent-encoded path variables. The raw query excludes the leading `?` and preserves parameter order and encoding. With no body, use empty body bytes and an empty Content-Type; otherwise hash the exact bytes sent. Bodies are limited to 2 MiB, and Content-Encoding is unsupported.\n\n### 拼接规范原文 / Build the canonical string\n\n将下列十个值按顺序用单个 LF（`\\n`）连接；末尾不添加换行。`encodedUser` 是外部用户 ID 的 UTF-8 字节经 Base64URL 编码且去掉填充后的值。`sha256(body)` 是请求体字节 SHA-256 的小写十六进制值。\n\nJoin these ten values in order with a single LF (`\\n`) and no trailing newline. `encodedUser` is the external user ID's UTF-8 bytes encoded as unpadded Base64URL. `sha256(body)` is the lowercase hexadecimal SHA-256 digest of the body bytes.\n\n```text\nOPENAPI-HMAC-SHA256-V1\n<access-key value>\n<Unix timestamp in seconds>\n<nonce>\n<uppercase HTTP method>\n<raw path>\n<raw query without ?>\n<base64url external user ID>\n<Content-Type value or empty>\n<lowercase SHA-256 of body bytes>\n```\n\nNonce 必须是 16–64 个密码学安全随机字节的无填充 Base64URL 编码，且不可重复使用。时间戳为 Unix 秒，必须在服务器时间前后 300 秒内。\n\nThe nonce must be an unpadded Base64URL encoding of 16–64 cryptographically secure random bytes and must never be reused. The timestamp is Unix time in seconds and must be within 300 seconds of server time.\n\n### 计算签名并发送 / Sign and send\n\n使用 HMAC-SHA256，以 UTF-8 编码的规范原文为消息、OpenAPI secret 为密钥；将结果编码为小写十六进制，作为 `X-OpenAPI-Signature`。每个请求都发送 `X-OpenAPI-AK`、`X-OpenAPI-Timestamp`、`X-OpenAPI-Nonce`、`X-OpenAPI-User`（即 encodedUser）和 `X-OpenAPI-Signature`。secret 只用于本地签名，绝不能发送给服务器或放入浏览器。\n\nCompute HMAC-SHA256 over the UTF-8 canonical string using the OpenAPI secret as the key. Encode the digest as lowercase hexadecimal for `X-OpenAPI-Signature`. Send `X-OpenAPI-AK`, `X-OpenAPI-Timestamp`, `X-OpenAPI-Nonce`, `X-OpenAPI-User` (the encodedUser value), and `X-OpenAPI-Signature`. Use the secret only to sign locally; never send it or expose it in a browser.\n\n可信服务端可使用仓库中的 [`scripts/sign-request.mjs`](https://github.com/lingya-ai/lingya-agents-openapi/blob/main/scripts/sign-request.mjs) 生成请求头或 cURL header 片段。该工具只读取环境变量 `OPENAPI_AK` 和 `OPENAPI_SK`，不会发送请求，也不会输出 secret。\n\nTrusted servers can use [`scripts/sign-request.mjs`](https://github.com/lingya-ai/lingya-agents-openapi/blob/main/scripts/sign-request.mjs) from this repository to generate headers or cURL header fragments. It reads `OPENAPI_AK` and `OPENAPI_SK` from the environment, sends no requests, and never prints the secret.\n\n## 公共错误 / Common errors\n\n`401` 签名、时间戳或 nonce 无效；`403` 资源不属于当前渠道用户；`413` 请求体过大；`422` 参数校验失败；`429` 请求过于频繁；`500` 服务内部错误；`503` 依赖或执行服务暂不可用。\n\n`401` invalid signature, timestamp, or nonce; `403` resource not owned by the current channel user; `413` request body too large; `422` validation failed; `429` rate limited; `500` internal error; `503` dependency or execution service unavailable.\n\n短期令牌 / Short-lived tokens: 十分钟内有效的一次性渠道令牌，绑定签发时的渠道和用户身份。截止 expiresAt 前仅能认证一个新请求；认证成功即消费，业务失败不退还。每次新请求、重试或 SSE/WebSocket 重连都必须重新签发，不得缓存复用。使用 X-OpenAPI-Token，与所有 HMAC 鉴权头互斥，不能用于 presign。 / A single-use channel token valid for ten minutes, bound to the issuing channel and user. It authenticates only one new request before expiresAt and is consumed on successful authentication even if the business operation fails. Obtain a fresh token for every new request, retry, or SSE/WebSocket reconnection; never cache or reuse it. Send X-OpenAPI-Token without any HMAC authentication headers; tokens cannot call presign. POST /chat/presign uses an empty AK/SK-signed request. Keep OPENAPI_SK on a trusted server.\n\nWebSocket: GET /chat/conversations/{conversationId}/stream/ws?messageId=... upgrades the connection; the full prefix is /api/agents/channel/openapi/v1/{channelId}. Authenticate with HMAC, X-OpenAPI-Token, or the xlt-openapi-token.<token> WebSocket subprotocol. A fresh token is required for every new connection; expiry limits connection authentication, not the lifetime of an established stream. Internal chat-client-request and chat-client-response events are excluded from the public protocol.",
     "license": {
       "name": "MIT",
@@ -150,6 +150,13 @@
                     ]
                   },
                   "asrConfigId": 1,
+                  "imageToolsetCapabilities": {
+                    "enabled": true,
+                    "canReferenceEdit": true,
+                    "maxReferenceImages": 0,
+                    "regionEditStrategy": "DISABLED",
+                    "supportsLockRegion": true
+                  },
                   "goal": {
                     "supported": true,
                     "continuationEnabled": true
@@ -250,7 +257,14 @@
                     "frequencyPenalty": -2,
                     "presencePenalty": -2
                   },
-                  "planMode": false
+                  "planMode": false,
+                  "imageToolsetCapabilities": {
+                    "enabled": true,
+                    "canReferenceEdit": true,
+                    "maxReferenceImages": 0,
+                    "regionEditStrategy": "DISABLED",
+                    "supportsLockRegion": true
+                  }
                 }
               }
             }
@@ -390,7 +404,47 @@
                   }
                 ],
                 "conversationGroupId": 1,
-                "clientMessageId": "example"
+                "clientMessageId": "example",
+                "imageEditIntents": [
+                  {
+                    "sourcePath": "example",
+                    "sourceFileId": 1,
+                    "editMode": "REFERENCE_EDIT",
+                    "maskBoxes": [
+                      {
+                        "x": 0,
+                        "y": 0,
+                        "width": 0,
+                        "height": 0
+                      }
+                    ],
+                    "maskFileId": 1
+                  }
+                ],
+                "clientTools": [
+                  {
+                    "name": "form_patch_fields",
+                    "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "readOnly": false,
+                    "timeoutSeconds": 60
+                  }
+                ],
+                "clientContext": {
+                  "type": "form",
+                  "revision": "v1",
+                  "summary": "Expense claim draft",
+                  "state": {
+                    "amount": 500
+                  }
+                }
               }
             }
           },
@@ -401,12 +455,12 @@
           {
             "lang": "HTTP",
             "label": "Raw HTTP",
-            "source": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}"
+            "source": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}"
           },
           {
             "lang": "Shell",
             "label": "cURL + local HMAC",
-            "source": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+            "source": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
           }
         ]
       }
@@ -520,7 +574,47 @@
                   }
                 ],
                 "conversationGroupId": 1,
-                "clientMessageId": "example"
+                "clientMessageId": "example",
+                "imageEditIntents": [
+                  {
+                    "sourcePath": "example",
+                    "sourceFileId": 1,
+                    "editMode": "REFERENCE_EDIT",
+                    "maskBoxes": [
+                      {
+                        "x": 0,
+                        "y": 0,
+                        "width": 0,
+                        "height": 0
+                      }
+                    ],
+                    "maskFileId": 1
+                  }
+                ],
+                "clientTools": [
+                  {
+                    "name": "form_patch_fields",
+                    "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "readOnly": false,
+                    "timeoutSeconds": 60
+                  }
+                ],
+                "clientContext": {
+                  "type": "form",
+                  "revision": "v1",
+                  "summary": "Expense claim draft",
+                  "state": {
+                    "amount": 500
+                  }
+                }
               }
             }
           },
@@ -531,12 +625,12 @@
           {
             "lang": "HTTP",
             "label": "Raw HTTP",
-            "source": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}"
+            "source": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}"
           },
           {
             "lang": "Shell",
             "label": "cURL + local HMAC",
-            "source": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\"\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+            "source": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"query\": \"Summarize the quarterly report\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"chatModelSpec\": {\n    \"keyGroupId\": 42,\n    \"model\": \"example-model\",\n    \"thinking\": true,\n    \"stopSequences\": [\n      \"example\"\n    ],\n    \"temperature\": 0,\n    \"maxTokens\": 1,\n    \"topP\": 0,\n    \"topK\": 1,\n    \"frequencyPenalty\": -2,\n    \"presencePenalty\": -2\n  },\n  \"files\": [\n    {\n      \"id\": 1\n    }\n  ],\n  \"planMode\": false,\n  \"goalMode\": false,\n  \"referenceConversations\": [\n    {\n      \"id\": \"example\",\n      \"title\": \"Quarterly report summary\"\n    }\n  ],\n  \"conversationGroupId\": 1,\n  \"clientMessageId\": \"example\",\n  \"imageEditIntents\": [\n    {\n      \"sourcePath\": \"example\",\n      \"sourceFileId\": 1,\n      \"editMode\": \"REFERENCE_EDIT\",\n      \"maskBoxes\": [\n        {\n          \"x\": 0,\n          \"y\": 0,\n          \"width\": 0,\n          \"height\": 0\n        }\n      ],\n      \"maskFileId\": 1\n    }\n  ],\n  \"clientTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ],\n  \"clientContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
           }
         ]
       },
@@ -780,6 +874,29 @@
                       "fileSize": 0,
                       "fileName": "quarterly-report.pdf",
                       "mimeType": "application/pdf"
+                    }
+                  ],
+                  "imageEditIntents": [
+                    {
+                      "sourcePath": "example",
+                      "sourceFileId": 1,
+                      "resolvedSourceFileId": 1,
+                      "sourceFileName": "example",
+                      "sourceMimeType": "example",
+                      "sourceFileSize": 0,
+                      "editMode": "REPAINT_SELECTED",
+                      "maskBoxes": [
+                        {
+                          "x": 0,
+                          "y": 0,
+                          "width": 0,
+                          "height": 0
+                        }
+                      ],
+                      "maskFileId": 1,
+                      "maskPath": "example",
+                      "maskFileName": "example",
+                      "maskFileSize": 0
                     }
                   ],
                   "executionType": "USER_MESSAGE",
@@ -4504,6 +4621,29 @@
                           "mimeType": "application/pdf"
                         }
                       ],
+                      "imageEditIntents": [
+                        {
+                          "sourcePath": "example",
+                          "sourceFileId": 1,
+                          "resolvedSourceFileId": 1,
+                          "sourceFileName": "example",
+                          "sourceMimeType": "example",
+                          "sourceFileSize": 0,
+                          "editMode": "REPAINT_SELECTED",
+                          "maskBoxes": [
+                            {
+                              "x": 0,
+                              "y": 0,
+                              "width": 0,
+                              "height": 0
+                            }
+                          ],
+                          "maskFileId": 1,
+                          "maskPath": "example",
+                          "maskFileName": "example",
+                          "maskFileSize": 0
+                        }
+                      ],
                       "executionType": "USER_MESSAGE",
                       "createdTime": "2026-01-15T08:00:00Z"
                     }
@@ -4593,6 +4733,29 @@
                               "fileSize": 0,
                               "fileName": "quarterly-report.pdf",
                               "mimeType": "application/pdf"
+                            }
+                          ],
+                          "imageEditIntents": [
+                            {
+                              "sourcePath": "example",
+                              "sourceFileId": 1,
+                              "resolvedSourceFileId": 1,
+                              "sourceFileName": "example",
+                              "sourceMimeType": "example",
+                              "sourceFileSize": 0,
+                              "editMode": "REPAINT_SELECTED",
+                              "maskBoxes": [
+                                {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 0,
+                                  "height": 0
+                                }
+                              ],
+                              "maskFileId": 1,
+                              "maskPath": "example",
+                              "maskFileName": "example",
+                              "maskFileSize": 0
                             }
                           ],
                           "executionType": "USER_MESSAGE",
@@ -7785,7 +7948,7 @@
                         "wakeModeSource": "INITIAL",
                         "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                         "status": "PENDING",
-                        "errorMessage": "example",
+                        "errorMessage": null,
                         "createdTime": "2026-01-15T08:00:00Z"
                       },
                       "missedTime": "2026-01-15T08:00:00Z"
@@ -7910,7 +8073,7 @@
                     "wakeModeSource": "INITIAL",
                     "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                     "status": "PENDING",
-                    "errorMessage": "example",
+                    "errorMessage": null,
                     "createdTime": "2026-01-15T08:00:00Z"
                   },
                   "missedTime": "2026-01-15T08:00:00Z"
@@ -8028,7 +8191,7 @@
                     "wakeModeSource": "INITIAL",
                     "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                     "status": "PENDING",
-                    "errorMessage": "example",
+                    "errorMessage": null,
                     "createdTime": "2026-01-15T08:00:00Z"
                   },
                   "missedTime": "2026-01-15T08:00:00Z"
@@ -8179,7 +8342,7 @@
                       "wakeModeSource": "INITIAL",
                       "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                       "status": "PENDING",
-                      "errorMessage": "example",
+                      "errorMessage": null,
                       "createdTime": "2026-01-15T08:00:00Z"
                     }
                   ],
@@ -8302,7 +8465,7 @@
                     "wakeModeSource": "INITIAL",
                     "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                     "status": "PENDING",
-                    "errorMessage": "example",
+                    "errorMessage": null,
                     "createdTime": "2026-01-15T08:00:00Z"
                   },
                   "missedTime": "2026-01-15T08:00:00Z"
@@ -8437,7 +8600,7 @@
                     "wakeModeSource": "INITIAL",
                     "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                     "status": "PENDING",
-                    "errorMessage": "example",
+                    "errorMessage": null,
                     "createdTime": "2026-01-15T08:00:00Z"
                   },
                   "missedTime": "2026-01-15T08:00:00Z"
@@ -8571,7 +8734,7 @@
                     "wakeModeSource": "INITIAL",
                     "wakeDeliveredTime": "2026-01-15T08:00:00Z",
                     "status": "PENDING",
-                    "errorMessage": "example",
+                    "errorMessage": null,
                     "createdTime": "2026-01-15T08:00:00Z"
                   },
                   "missedTime": "2026-01-15T08:00:00Z"
@@ -9161,6 +9324,29 @@
                               "mimeType": "application/pdf"
                             }
                           ],
+                          "imageEditIntents": [
+                            {
+                              "sourcePath": "example",
+                              "sourceFileId": 1,
+                              "resolvedSourceFileId": 1,
+                              "sourceFileName": "example",
+                              "sourceMimeType": "example",
+                              "sourceFileSize": 0,
+                              "editMode": "REPAINT_SELECTED",
+                              "maskBoxes": [
+                                {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 0,
+                                  "height": 0
+                                }
+                              ],
+                              "maskFileId": 1,
+                              "maskPath": "example",
+                              "maskFileName": "example",
+                              "maskFileSize": 0
+                            }
+                          ],
                           "executionType": "USER_MESSAGE",
                           "createdTime": "2026-01-15T08:00:00Z"
                         }
@@ -9620,6 +9806,227 @@
             "lang": "Shell",
             "label": "cURL + local HMAC",
             "source": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/workspace/files/versions\"\nRAW_QUERY=\"current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&path=reports%2Fquarterly-report.pdf&includeDeleted=true\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+          }
+        ]
+      }
+    },
+    "/api/agents/channel/openapi/v1/{channelId}/chat/client-tool/{callId}/status": {
+      "get": {
+        "operationId": "getClientToolStatus",
+        "tags": [
+          "Interactions"
+        ],
+        "summary": "查询客户端工具挂起状态 / Get client-tool call status",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "x-lingya-sdk-bound-from": "channelId",
+            "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+            "example": "11111111-2222-4333-8444-555555555555"
+          },
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "等待执行的客户端工具调用 ID。 / Pending client-tool call ID.",
+            "example": "call-demo-001"
+          },
+          {
+            "name": "conversationId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+            "example": "conversation-demo-001"
+          },
+          {
+            "name": "messageId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "用户消息 ID；必须属于指定会话。 / User-message ID owned by the specified conversation.",
+            "example": "message-demo-001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询客户端工具挂起状态 / Get client-tool call status 的成功响应。 / Successful response for getClientToolStatus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientToolCallStatusOutput"
+                },
+                "example": {
+                  "pending": true,
+                  "callId": "call-demo-001",
+                  "toolCallId": "tool-call-demo-001",
+                  "toolName": "example-tool",
+                  "arguments": {
+                    "amount": 500
+                  },
+                  "serverNow": "2026-01-15T08:00:00Z",
+                  "remainingSeconds": 55
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "description": "### 使用场景\n断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。\n\n### Use case\nVerify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally.\n\n### 前置条件\n有效渠道身份；会话资源必须属于当前用户。\n\n### Prerequisites\nValid channel identity; conversation resources must belong to the current user.\n\n### 行为与副作用\n断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。\n\n### Behavior and side effects\nVerify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally.\n\n### 后续调用\n根据返回的权威状态更新客户端。\n\n### Next step\nUpdate the client using the returned authoritative state.\n\n### 接口摘要\n查询客户端工具挂起状态 / Get client-tool call status\n\n### Operation summary\n查询客户端工具挂起状态 / Get client-tool call status",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "Raw HTTP",
+            "source": "GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/call-demo-001/status?conversationId=conversation-demo-001&messageId=message-demo-001 HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>"
+          },
+          {
+            "lang": "Shell",
+            "label": "cURL + local HMAC",
+            "source": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/call-demo-001/status\"\nRAW_QUERY=\"conversationId=conversation-demo-001&messageId=message-demo-001\"\neval \"$(node scripts/sign-request.mjs --method GET --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --format shell)\"\n\ncurl --request GET \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\""
+          }
+        ]
+      }
+    },
+    "/api/agents/channel/openapi/v1/{channelId}/chat/client-tool/result": {
+      "post": {
+        "operationId": "submitClientToolResult",
+        "tags": [
+          "Interactions"
+        ],
+        "summary": "提交客户端工具执行结果 / Submit client-tool execution result",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "x-lingya-sdk-bound-from": "channelId",
+            "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+            "example": "11111111-2222-4333-8444-555555555555"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "提交客户端工具执行结果 / Submit client-tool execution result 的成功响应。 / Successful response for submitClientToolResult.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientToolResultOutput"
+                },
+                "example": {
+                  "accepted": true,
+                  "code": "ACCEPTED",
+                  "message": "Example response"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientToolResultInput"
+              },
+              "example": {
+                "callId": "call-demo-001",
+                "conversationId": "conversation-demo-001",
+                "messageId": "message-demo-001",
+                "status": "SUCCESS",
+                "output": {
+                  "applied": [
+                    "/amount"
+                  ],
+                  "currentRevision": "v2"
+                },
+                "errorMessage": null,
+                "updatedContext": {
+                  "type": "form",
+                  "revision": "v1",
+                  "summary": "Expense claim draft",
+                  "state": {
+                    "amount": 500
+                  }
+                }
+              }
+            }
+          },
+          "description": "提交客户端工具执行结果 / Submit client-tool execution result 的 JSON 请求参数。 / JSON request parameters for submitClientToolResult."
+        },
+        "description": "### 使用场景\n将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。\n\n### Use case\nReturn the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.\n\n### 前置条件\n有效渠道身份；会话资源必须属于当前用户。\n\n### Prerequisites\nValid channel identity; conversation resources must belong to the current user.\n\n### 行为与副作用\n将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。\n\n### Behavior and side effects\nReturn the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.\n\n### 后续调用\n根据返回的权威状态更新客户端。\n\n### Next step\nUpdate the client using the returned authoritative state.\n\n### 接口摘要\n提交客户端工具执行结果 / Submit client-tool execution result\n\n### Operation summary\n提交客户端工具执行结果 / Submit client-tool execution result",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "Raw HTTP",
+            "source": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/result HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}"
+          },
+          {
+            "lang": "Shell",
+            "label": "cURL + local HMAC",
+            "source": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/result\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
           }
         ]
       }
@@ -10175,6 +10582,39 @@
               }
             ],
             "description": "字段 clientMessageId / client message id field。"
+          },
+          "imageEditIntents": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 16,
+            "items": {
+              "$ref": "#/components/schemas/ImageEditIntentInput"
+            },
+            "description": "结构化图片编辑意图列表（最多 16 条）。 / Structured image-edit intents (at most 16 items)."
+          },
+          "clientTools": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/ClientToolDefinitionInput"
+            },
+            "description": "本回合可用的客户端工具定义；仅当前请求生效，不跨回合持久保存，且在计划模式/目标模式/插队模式下受限。 / Client-side tool definitions available for this turn only; not persisted across turns and restricted in plan, goal, and steer modes."
+          },
+          "clientContext": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ClientContextInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "宿主当前状态快照（如表单值与修订号），每回合动态注入模型消息而不写入系统提示词。 / Current host state snapshot (such as form values and revision) injected dynamically per turn without mutating the system prompt."
           }
         },
         "description": "AiChatInput 的公开协议结构。 / Public contract for ai chat input.",
@@ -10284,6 +10724,17 @@
             ],
             "description": "字段 asrConfigId / asr config id field。"
           },
+          "imageToolsetCapabilities": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ImageToolsetFrontendCapabilities"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 imageToolsetCapabilities / image toolset capabilities field。"
+          },
           "goal": {
             "oneOf": [
               {
@@ -10317,6 +10768,17 @@
             "type": "boolean",
             "default": false,
             "description": "字段 planMode / plan mode field。"
+          },
+          "imageToolsetCapabilities": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ImageToolsetFrontendCapabilities"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 imageToolsetCapabilities / image toolset capabilities field。"
           }
         },
         "required": [
@@ -11498,6 +11960,20 @@
             ],
             "description": "字段 attachments / attachments field。"
           },
+          "imageEditIntents": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImageEditIntent"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 imageEditIntents / image edit intents field。"
+          },
           "executionType": {
             "oneOf": [
               {
@@ -11605,7 +12081,6 @@
           "question",
           "options",
           "multiple",
-          "serverNow",
           "timeoutSeconds"
         ],
         "properties": {
@@ -11642,8 +12117,15 @@
             "description": "字段 multiple / multiple field。"
           },
           "serverNow": {
-            "type": "string",
-            "format": "date-time",
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "字段 serverNow / server now field。"
           },
           "timeoutSeconds": {
@@ -11850,6 +12332,9 @@
             "$ref": "#/components/schemas/AiChatAwaitingInputBriefEvent"
           },
           {
+            "$ref": "#/components/schemas/AiChatAwaitingClientActionBriefEvent"
+          },
+          {
             "$ref": "#/components/schemas/AiChatUserSteerBriefEvent"
           },
           {
@@ -11874,6 +12359,7 @@
             "tool-execution": "#/components/schemas/AiChatToolExecutionBriefEvent",
             "tool-execution-sub-agent-call": "#/components/schemas/AiChatSubAgentCallBriefEvent",
             "tool-execution-awaiting-user-input": "#/components/schemas/AiChatAwaitingInputBriefEvent",
+            "tool-execution-awaiting-client-action": "#/components/schemas/AiChatAwaitingClientActionBriefEvent",
             "user-steer": "#/components/schemas/AiChatUserSteerBriefEvent",
             "end": "#/components/schemas/AiChatEndBriefEvent"
           }
@@ -13820,6 +14306,257 @@
         },
         "description": "AskUserQuestionOption 的公开协议结构。 / Public contract for ask user question option."
       },
+      "NormalizedMaskBox": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "字段 x / x field。"
+          },
+          "y": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "字段 y / y field。"
+          },
+          "width": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "字段 width / width field。"
+          },
+          "height": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "字段 height / height field。"
+          }
+        },
+        "description": "NormalizedMaskBox 的公开协议结构。 / Public contract for normalized mask box."
+      },
+      "ImageEditIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourcePath"
+        ],
+        "properties": {
+          "sourcePath": {
+            "type": "string",
+            "description": "字段 sourcePath / source path field。"
+          },
+          "sourceFileId": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 sourceFileId / source file id field。"
+          },
+          "resolvedSourceFileId": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 resolvedSourceFileId / resolved source file id field。"
+          },
+          "sourceFileName": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 sourceFileName / source file name field。"
+          },
+          "sourceMimeType": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 sourceMimeType / source mime type field。"
+          },
+          "sourceFileSize": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 sourceFileSize / source file size field。"
+          },
+          "editMode": {
+            "type": "string",
+            "enum": [
+              "REPAINT_SELECTED",
+              "LOCK_SELECTED",
+              "REFERENCE_EDIT"
+            ],
+            "description": "字段 editMode / edit mode field。"
+          },
+          "maskBoxes": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/NormalizedMaskBox"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 maskBoxes / mask boxes field。"
+          },
+          "maskFileId": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 maskFileId / mask file id field。"
+          },
+          "maskPath": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 maskPath / mask path field。"
+          },
+          "maskFileName": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 maskFileName / mask file name field。"
+          },
+          "maskFileSize": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 maskFileSize / mask file size field。"
+          }
+        },
+        "description": "ImageEditIntent 的公开协议结构。 / Public contract for image edit intent."
+      },
+      "ImageEditIntentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "sourcePath": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 sourcePath / source path field。"
+          },
+          "sourceFileId": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 sourceFileId / source file id field。"
+          },
+          "editMode": {
+            "type": "string",
+            "enum": [
+              "REPAINT_SELECTED",
+              "LOCK_SELECTED",
+              "REFERENCE_EDIT"
+            ],
+            "default": "REFERENCE_EDIT",
+            "description": "字段 editMode / edit mode field。"
+          },
+          "maskBoxes": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/NormalizedMaskBox"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 maskBoxes / mask boxes field。"
+          },
+          "maskFileId": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 maskFileId / mask file id field。"
+          }
+        },
+        "description": "ImageEditIntentInput 的公开协议结构。 / Public contract for image edit intent input."
+      },
       "AiChatUserSteerBriefEvent": {
         "type": "object",
         "additionalProperties": false,
@@ -13869,6 +14606,20 @@
               }
             ],
             "description": "字段 referenceConversations / reference conversations field。"
+          },
+          "imageEditIntents": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ImageEditIntent"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 imageEditIntents / image edit intents field。"
           },
           "executionType": {
             "oneOf": [
@@ -14009,6 +14760,71 @@
         },
         "description": "AiChatMessageBriefEvent 的公开协议结构。 / Public contract for ai chat message brief event."
       },
+      "AiChatAwaitingClientActionBriefEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "callId",
+          "toolCallId",
+          "toolName",
+          "arguments",
+          "timeoutSeconds"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tool-execution-awaiting-client-action",
+            "description": "类型判别值 / type discriminator。"
+          },
+          "callId": {
+            "type": "string",
+            "description": "字段 callId / call id field。"
+          },
+          "toolCallId": {
+            "type": "string",
+            "description": "字段 toolCallId / tool call id field。"
+          },
+          "toolName": {
+            "type": "string",
+            "description": "字段 toolName / tool name field。"
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "baseRevision": "v1",
+              "ops": [
+                {
+                  "op": "replace",
+                  "path": "/amount",
+                  "value": 500
+                }
+              ]
+            },
+            "description": "模型传入客户端工具的结构化参数对象。 / Structured JSON arguments passed by the model to the client tool."
+          },
+          "serverNow": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 serverNow / server now field。"
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "description": "字段 timeoutSeconds / timeout seconds field。"
+          }
+        },
+        "description": "AiChatAwaitingClientActionBriefEvent 的公开协议结构。 / Public contract for ai chat awaiting client action brief event."
+      },
       "UnknownAiChatBriefEvent": {
         "type": "object",
         "additionalProperties": false,
@@ -14052,6 +14868,28 @@
             "type": "string",
             "format": "date-time",
             "description": "字段 approvalTimeoutAt / approval timeout at field。"
+          },
+          "approved": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 approved / approved field。"
+          },
+          "feedback": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 feedback / feedback field。"
           }
         },
         "description": "PlanApprovalExtensionContent 的公开协议结构。 / Public contract for plan approval extension content."
@@ -14084,6 +14922,102 @@
         },
         "description": "AskUserQuestionExtensionContent 的公开协议结构。 / Public contract for ask user question extension content."
       },
+      "GeneratedImageItemInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fileId",
+          "path",
+          "fileName",
+          "mimeType"
+        ],
+        "properties": {
+          "fileId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "文件 ID / file ID。"
+          },
+          "path": {
+            "type": "string",
+            "description": "字段 path / path field。"
+          },
+          "fileName": {
+            "type": "string",
+            "description": "文件名 / file name。"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "MIME 类型 / MIME type。"
+          },
+          "width": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int32"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 width / width field。"
+          },
+          "height": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int32"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 height / height field。"
+          }
+        },
+        "description": "GeneratedImageItemInfo 的公开协议结构。 / Public contract for generated image item info."
+      },
+      "ImageToolsetFrontendCapabilities": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "canReferenceEdit",
+          "maxReferenceImages",
+          "regionEditStrategy",
+          "supportsLockRegion"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "字段 enabled / enabled field。"
+          },
+          "canReferenceEdit": {
+            "type": "boolean",
+            "description": "字段 canReferenceEdit / can reference edit field。"
+          },
+          "maxReferenceImages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "字段 maxReferenceImages / max reference images field。"
+          },
+          "regionEditStrategy": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "NONE",
+              "BOX_GUIDED_PROMPT",
+              "PIXEL_MASK"
+            ],
+            "description": "字段 regionEditStrategy / region edit strategy field。"
+          },
+          "supportsLockRegion": {
+            "type": "boolean",
+            "description": "字段 supportsLockRegion / supports lock region field。"
+          }
+        },
+        "description": "ImageToolsetFrontendCapabilities 的公开协议结构。 / Public contract for image toolset frontend capabilities."
+      },
       "ImageGenerationExtensionContent": {
         "type": "object",
         "additionalProperties": false,
@@ -14095,6 +15029,32 @@
             "type": "integer",
             "format": "int64",
             "description": "文件 ID / file ID。"
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "字段 fileIds / file ids field。"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedImageItemInfo"
+            },
+            "description": "字段 items / items field。"
+          },
+          "capabilities": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ImageToolsetFrontendCapabilities"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 capabilities / capabilities field。"
           }
         },
         "description": "ImageGenerationExtensionContent 的公开协议结构。 / Public contract for image generation extension content."
@@ -14667,6 +15627,467 @@
         },
         "description": "TaskProgressExtensionContent 的公开协议结构。 / Public contract for task progress extension content."
       },
+      "ConversationScheduleExtensionItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scheduleUk",
+          "kind",
+          "status",
+          "title",
+          "zone",
+          "revision"
+        ],
+        "properties": {
+          "scheduleUk": {
+            "type": "string",
+            "description": "字段 scheduleUk / schedule uk field。"
+          },
+          "kind": {
+            "type": "string",
+            "description": "字段 kind / kind field。"
+          },
+          "status": {
+            "type": "string",
+            "description": "当前状态 / current status。"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题 / title。"
+          },
+          "fireAt": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 fireAt / fire at field。"
+          },
+          "cron": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 cron / cron field。"
+          },
+          "zone": {
+            "type": "string",
+            "description": "字段 zone / zone field。"
+          },
+          "nextFireTime": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 nextFireTime / next fire time field。"
+          },
+          "lastFireTime": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 lastFireTime / last fire time field。"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 revision / revision field。"
+          }
+        },
+        "description": "ConversationScheduleExtensionItem 的公开协议结构。 / Public contract for conversation schedule extension item."
+      },
+      "ConversationScheduleExtensionContent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "schedules",
+          "hasNext"
+        ],
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "CREATE_ONCE",
+              "CREATE_RECURRING",
+              "LIST",
+              "PAUSE",
+              "RESUME",
+              "EDIT",
+              "CANCEL"
+            ],
+            "description": "字段 operation / operation field。"
+          },
+          "schedule": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConversationScheduleExtensionItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 schedule / schedule field。"
+          },
+          "schedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationScheduleExtensionItem"
+            },
+            "description": "字段 schedules / schedules field。"
+          },
+          "hasNext": {
+            "type": "boolean",
+            "description": "字段 hasNext / has next field。"
+          }
+        },
+        "description": "ConversationScheduleExtensionContent 的公开协议结构。 / Public contract for conversation schedule extension content."
+      },
+      "SubchunkMatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "score",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 id / id field。"
+          },
+          "score": {
+            "type": "number",
+            "format": "double",
+            "description": "字段 score / score field。"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "KEYWORD",
+              "TRANSLATION",
+              "QUESTION",
+              "CUSTOM"
+            ],
+            "description": "类型判别值 / type discriminator。"
+          }
+        },
+        "description": "SubchunkMatch 的公开协议结构。 / Public contract for subchunk match."
+      },
+      "ChunkKnowledgeCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "chunkId",
+          "fromSubchunk",
+          "matchedSubchunks",
+          "score",
+          "source"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "CHUNK",
+            "description": "类型判别值 / type discriminator。"
+          },
+          "chunkId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 chunkId / chunk id field。"
+          },
+          "fromSubchunk": {
+            "type": "boolean",
+            "description": "字段 fromSubchunk / from subchunk field。"
+          },
+          "mainChunkScore": {
+            "oneOf": [
+              {
+                "type": "number",
+                "format": "double"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 mainChunkScore / main chunk score field。"
+          },
+          "matchedSubchunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubchunkMatch"
+            },
+            "description": "字段 matchedSubchunks / matched subchunks field。"
+          },
+          "score": {
+            "type": "number",
+            "format": "double",
+            "description": "字段 score / score field。"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "VECTOR",
+              "FULLTEXT",
+              "HYBRID",
+              "GRAPH",
+              "TRAJECTORY",
+              "DIRECT"
+            ],
+            "description": "字段 source / source field。"
+          },
+          "referenceId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 referenceId / reference id field。"
+          }
+        },
+        "description": "ChunkKnowledgeCitation 的公开协议结构。 / Public contract for chunk knowledge citation."
+      },
+      "EntityKnowledgeCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "entityId",
+          "name",
+          "entityType"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "ENTITY",
+            "description": "类型判别值 / type discriminator。"
+          },
+          "entityId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 entityId / entity id field。"
+          },
+          "name": {
+            "type": "string",
+            "description": "字段 name / name field。"
+          },
+          "entityType": {
+            "type": "string",
+            "description": "字段 entityType / entity type field。"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "可读说明 / human-readable description。"
+          },
+          "referenceId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 referenceId / reference id field。"
+          }
+        },
+        "description": "EntityKnowledgeCitation 的公开协议结构。 / Public contract for entity knowledge citation."
+      },
+      "CommunityKnowledgeCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "communityId",
+          "title"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "COMMUNITY",
+            "description": "类型判别值 / type discriminator。"
+          },
+          "communityId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 communityId / community id field。"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题 / title。"
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 summary / summary field。"
+          },
+          "referenceId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 referenceId / reference id field。"
+          }
+        },
+        "description": "CommunityKnowledgeCitation 的公开协议结构。 / Public contract for community knowledge citation."
+      },
+      "ClaimKnowledgeCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "claimId",
+          "subject",
+          "predicate"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "CLAIM",
+            "description": "类型判别值 / type discriminator。"
+          },
+          "claimId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 claimId / claim id field。"
+          },
+          "subject": {
+            "type": "string",
+            "description": "字段 subject / subject field。"
+          },
+          "predicate": {
+            "type": "string",
+            "description": "字段 predicate / predicate field。"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 value / value field。"
+          },
+          "referenceId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "字段 referenceId / reference id field。"
+          }
+        },
+        "description": "ClaimKnowledgeCitation 的公开协议结构。 / Public contract for claim knowledge citation."
+      },
+      "UnknownKnowledgeCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "rawJson"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "类型判别值 / type discriminator。"
+          },
+          "rawJson": {
+            "type": "string",
+            "contentMediaType": "application/json",
+            "description": "未识别对象的原始 JSON / raw JSON for an unrecognized object。"
+          }
+        },
+        "description": "UnknownKnowledgeCitation 的公开协议结构。 / Public contract for unknown knowledge citation."
+      },
+      "ClientToolExecutionExtensionContent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "callId",
+          "toolName",
+          "outcome"
+        ],
+        "properties": {
+          "callId": {
+            "type": "string",
+            "description": "字段 callId / call id field。"
+          },
+          "toolName": {
+            "type": "string",
+            "description": "字段 toolName / tool name field。"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "ERROR",
+              "REJECTED",
+              "TIMEOUT",
+              "INTERRUPTED"
+            ],
+            "description": "字段 outcome / outcome field。"
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 summary / summary field。"
+          }
+        },
+        "description": "ClientToolExecutionExtensionContent 的公开协议结构。 / Public contract for client tool execution extension content."
+      },
+      "KnowledgeCitation": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ChunkKnowledgeCitation"
+          },
+          {
+            "$ref": "#/components/schemas/EntityKnowledgeCitation"
+          },
+          {
+            "$ref": "#/components/schemas/CommunityKnowledgeCitation"
+          },
+          {
+            "$ref": "#/components/schemas/ClaimKnowledgeCitation"
+          },
+          {
+            "$ref": "#/components/schemas/UnknownKnowledgeCitation"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "CHUNK": "#/components/schemas/ChunkKnowledgeCitation",
+            "ENTITY": "#/components/schemas/EntityKnowledgeCitation",
+            "COMMUNITY": "#/components/schemas/CommunityKnowledgeCitation",
+            "CLAIM": "#/components/schemas/ClaimKnowledgeCitation"
+          }
+        },
+        "description": "KnowledgeCitation 的公开协议结构。 / Public contract for knowledge citation."
+      },
       "PlanApprovalExtensionToolExtension": {
         "type": "object",
         "additionalProperties": false,
@@ -14967,6 +16388,84 @@
         },
         "description": "TaskProgressExtensionToolExtension 的公开协议结构。 / Public contract for task progress extension tool extension."
       },
+      "ConversationScheduleExtensionToolExtension": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "content",
+          "specialRender"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "const": "conversationSchedule",
+            "description": "扩展类别判别值 / extension category discriminator。"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ConversationScheduleExtensionContent",
+            "description": "与类别对应的强类型内容 / strongly typed content for the category。"
+          },
+          "specialRender": {
+            "type": "boolean",
+            "description": "是否使用独立视图渲染 / whether to use a dedicated view。"
+          }
+        },
+        "description": "ConversationScheduleExtensionToolExtension 的公开协议结构。 / Public contract for conversation schedule extension tool extension."
+      },
+      "ClientToolExecutionExtensionToolExtension": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "content",
+          "specialRender"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "const": "clientToolExecution",
+            "description": "扩展类别判别值 / extension category discriminator。"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ClientToolExecutionExtensionContent",
+            "description": "与类别对应的强类型内容 / strongly typed content for the category。"
+          },
+          "specialRender": {
+            "type": "boolean",
+            "description": "是否使用独立视图渲染 / whether to use a dedicated view。"
+          }
+        },
+        "description": "ClientToolExecutionExtensionToolExtension 的公开协议结构。 / Public contract for client tool execution extension tool extension."
+      },
+      "KnowledgeCitationExtensionToolExtension": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "content",
+          "specialRender"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "const": "knowledgeCitation",
+            "description": "扩展类别判别值 / extension category discriminator。"
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeCitation"
+            },
+            "description": "与类别对应的强类型内容 / strongly typed content for the category。"
+          },
+          "specialRender": {
+            "type": "boolean",
+            "description": "是否使用独立视图渲染 / whether to use a dedicated view。"
+          }
+        },
+        "description": "KnowledgeCitationExtensionToolExtension 的公开协议结构。 / Public contract for knowledge citation extension tool extension."
+      },
       "UnknownToolExtension": {
         "type": "object",
         "additionalProperties": false,
@@ -15026,6 +16525,15 @@
             "$ref": "#/components/schemas/TaskProgressExtensionToolExtension"
           },
           {
+            "$ref": "#/components/schemas/ConversationScheduleExtensionToolExtension"
+          },
+          {
+            "$ref": "#/components/schemas/ClientToolExecutionExtensionToolExtension"
+          },
+          {
+            "$ref": "#/components/schemas/KnowledgeCitationExtensionToolExtension"
+          },
+          {
             "$ref": "#/components/schemas/UnknownToolExtension"
           }
         ],
@@ -15043,7 +16551,10 @@
             "jsRunScript": "#/components/schemas/JsRunScriptExtensionToolExtension",
             "jsRunScriptResult": "#/components/schemas/JsRunScriptResultExtensionToolExtension",
             "skillResource": "#/components/schemas/SkillResourceExtensionToolExtension",
-            "taskProgress": "#/components/schemas/TaskProgressExtensionToolExtension"
+            "taskProgress": "#/components/schemas/TaskProgressExtensionToolExtension",
+            "conversationSchedule": "#/components/schemas/ConversationScheduleExtensionToolExtension",
+            "clientToolExecution": "#/components/schemas/ClientToolExecutionExtensionToolExtension",
+            "knowledgeCitation": "#/components/schemas/KnowledgeCitationExtensionToolExtension"
           }
         },
         "description": "ToolExtension 的公开协议结构。 / Public contract for tool extension."
@@ -16872,6 +18383,312 @@
           "messages"
         ],
         "description": "CollaborationChildConversation 的公开协议结构。 / Public contract for collaboration child conversation.",
+        "additionalProperties": false
+      },
+      "ClientToolDefinitionInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,55}$",
+            "maxLength": 56,
+            "example": "form_patch_fields",
+            "description": "外部工具名称（不含 client__ 前缀，字母开头，长度 1-56）。 / External client tool name without the client__ prefix (starts with a letter, 1-56 chars)."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "example": "Apply RFC 6902 JSON Patch operations to the host form.",
+            "description": "供模型理解的工具功能描述。 / Human-readable description for the model."
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "number"
+                }
+              }
+            },
+            "description": "工具输入参数的 JSON Schema 对象。 / JSON Schema object describing the tool input parameters."
+          },
+          "readOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "是否为只读工具；计划模式下仅允许只读客户端工具。 / Whether the tool is read-only; plan mode permits only read-only client tools."
+          },
+          "timeoutSeconds": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 5,
+                "maximum": 300,
+                "default": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "等待外部客户端回传结果的超时秒数（5-300，默认 60）。 / Timeout in seconds waiting for the client tool result (5-300, default 60)."
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "inputSchema"
+        ],
+        "description": "ClientToolDefinitionInput 的公开协议结构。 / Public contract for client tool definition input.",
+        "additionalProperties": false
+      },
+      "ClientContextInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,32}$",
+            "minLength": 1,
+            "maxLength": 32,
+            "example": "form",
+            "description": "宿主上下文类型（如 form、page 等）。 / Host context type (such as form or page)."
+          },
+          "revision": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "v1",
+            "description": "字段 revision / revision field。"
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "example": "Expense claim draft",
+            "description": "字段 summary / summary field。"
+          },
+          "state": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "amount": 500
+            },
+            "description": "宿主当前结构化状态快照（如表单值与校验错误）。 / Structured host state snapshot (such as form values and validation errors)."
+          }
+        },
+        "required": [
+          "type",
+          "state"
+        ],
+        "description": "ClientContextInput 的公开协议结构。 / Public contract for client context input.",
+        "additionalProperties": false
+      },
+      "ClientToolCallStatusOutput": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "boolean",
+            "description": "该调用是否仍在等待客户端提交结果。 / Whether this client-tool call is still awaiting a result."
+          },
+          "callId": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 callId / call id field。"
+          },
+          "toolCallId": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 toolCallId / tool call id field。"
+          },
+          "toolName": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 toolName / tool name field。"
+          },
+          "arguments": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "example": {
+              "amount": 500
+            },
+            "description": "挂起调用的参数对象；非挂起时为 null。 / Structured arguments of the pending call; null when no longer pending."
+          },
+          "serverNow": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 serverNow / server now field。"
+          },
+          "remainingSeconds": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 remainingSeconds / remaining seconds field。"
+          }
+        },
+        "required": [
+          "pending"
+        ],
+        "description": "ClientToolCallStatusOutput 的公开协议结构。 / Public contract for client tool call status output.",
+        "additionalProperties": false
+      },
+      "ClientToolResultInput": {
+        "type": "object",
+        "properties": {
+          "callId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "由 tool-execution-awaiting-client-action 下发的调用标识。 / Call identifier issued by tool-execution-awaiting-client-action."
+          },
+          "conversationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "会话 ID，用于归属校验。 / Conversation ID for ownership verification."
+          },
+          "messageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "消息 ID，用于归属校验。 / Message ID for ownership verification."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "ERROR",
+              "REJECTED"
+            ],
+            "description": "客户端执行结果状态。 / Client-side execution result status."
+          },
+          "output": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "example": {
+              "applied": [
+                "/amount"
+              ],
+              "currentRevision": "v2"
+            },
+            "description": "客户端返回的结构化结果对象（序列化后不超过 32 KiB）。 / Structured result object returned by the client (at most 32 KiB serialized)."
+          },
+          "errorMessage": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 errorMessage / error message field。"
+          },
+          "updatedContext": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ClientContextInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "字段 updatedContext / updated context field。"
+          }
+        },
+        "required": [
+          "callId",
+          "conversationId",
+          "messageId",
+          "status"
+        ],
+        "description": "ClientToolResultInput 的公开协议结构。 / Public contract for client tool result input.",
+        "additionalProperties": false
+      },
+      "ClientToolResultOutput": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "结果是否被原子接收并唤醒等待线程。 / Whether the result was atomically accepted and resumed execution."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "EXPIRED_OR_ALREADY_SUBMITTED"
+            ],
+            "description": "业务结果码。 / Business result code."
+          },
+          "message": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "消息正文 / message text。"
+          }
+        },
+        "required": [
+          "accepted",
+          "code"
+        ],
+        "description": "ClientToolResultOutput 的公开协议结构。 / Public contract for client tool result output.",
         "additionalProperties": false
       }
     }

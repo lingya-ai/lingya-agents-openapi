@@ -4259,5 +4259,100 @@
       "format": null
     },
     "sse": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/client-tool/{callId}/status",
+    "relativePath": "/client-tool/{callId}/status",
+    "operationId": "getClientToolStatus",
+    "group": "interactions",
+    "summary": "查询客户端工具挂起状态 / Get client-tool call status",
+    "description": "### 使用场景\n断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。\n\n### Use case\nVerify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally.\n\n### 前置条件\n有效渠道身份；会话资源必须属于当前用户。\n\n### Prerequisites\nValid channel identity; conversation resources must belong to the current user.\n\n### 行为与副作用\n断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。\n\n### Behavior and side effects\nVerify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally.\n\n### 后续调用\n根据返回的权威状态更新客户端。\n\n### Next step\nUpdate the client using the returned authoritative state.\n\n### 接口摘要\n查询客户端工具挂起状态 / Get client-tool call status\n\n### Operation summary\n查询客户端工具挂起状态 / Get client-tool call status",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      },
+      {
+        "name": "callId",
+        "in": "path",
+        "required": true,
+        "description": "等待执行的客户端工具调用 ID。 / Pending client-tool call ID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "conversationId",
+        "in": "query",
+        "required": true,
+        "description": "会话 ID；必须属于当前外部用户。 / Conversation ID owned by the current external user.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "messageId",
+        "in": "query",
+        "required": true,
+        "description": "用户消息 ID；必须属于指定会话。 / User-message ID owned by the specified conversation.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "boundFrom": null
+      }
+    ],
+    "requestBodySchema": null,
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ClientToolCallStatusOutput",
+      "format": null
+    },
+    "sse": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/client-tool/result",
+    "relativePath": "/client-tool/result",
+    "operationId": "submitClientToolResult",
+    "group": "interactions",
+    "summary": "提交客户端工具执行结果 / Submit client-tool execution result",
+    "description": "### 使用场景\n将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。\n\n### Use case\nReturn the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.\n\n### 前置条件\n有效渠道身份；会话资源必须属于当前用户。\n\n### Prerequisites\nValid channel identity; conversation resources must belong to the current user.\n\n### 行为与副作用\n将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。\n\n### Behavior and side effects\nReturn the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.\n\n### 后续调用\n根据返回的权威状态更新客户端。\n\n### Next step\nUpdate the client using the returned authoritative state.\n\n### 接口摘要\n提交客户端工具执行结果 / Submit client-tool execution result\n\n### Operation summary\n提交客户端工具执行结果 / Submit client-tool execution result",
+    "parameters": [
+      {
+        "name": "channelId",
+        "in": "path",
+        "required": true,
+        "description": "Agent OpenAPI 渠道 UUID。 / Agent OpenAPI channel UUID.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "boundFrom": "channelId"
+      }
+    ],
+    "requestBodySchema": "ClientToolResultInput",
+    "response": {
+      "status": "200",
+      "mediaType": "application/json",
+      "schema": "ClientToolResultOutput",
+      "format": null
+    },
+    "sse": false
   }
 ]

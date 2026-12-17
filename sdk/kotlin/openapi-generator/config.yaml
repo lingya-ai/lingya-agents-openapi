@@ -22,8 +22,10 @@ typeMappings:
   ToolExtension: ToolExtension
   ChatMessage: ChatMessage
   ChartColumnData: ChartColumnData
+  KnowledgeCitation: KnowledgeCitation
 importMappings:
   AiChatBriefEvent: cloud.lingya.agents.sdk.event.AiChatBriefEvent
   ToolExtension: cloud.lingya.agents.sdk.event.ToolExtension
   ChatMessage: cloud.lingya.agents.sdk.event.ChatMessage
   ChartColumnData: cloud.lingya.agents.sdk.event.ChartColumnData
+  KnowledgeCitation: cloud.lingya.agents.sdk.event.KnowledgeCitation

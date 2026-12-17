@@ -6,7 +6,7 @@ use serde_json::value::RawValue;
 use crate::client::LingyaError;
 use crate::models;
 
-/// 13 种已知聊天事件，以及保留完整 JSON 的未知事件。
+/// 15 种已知聊天事件，以及保留完整 JSON 的未知事件。
 #[derive(Clone, Debug, PartialEq)]
 pub enum LingyaAiChatBriefEvent {
     /// 用户查询事件。
@@ -33,6 +33,10 @@ pub enum LingyaAiChatBriefEvent {
     ToolExecutionSubAgentCall(models::AiChatSubAgentCallBriefEvent),
     /// 等待用户输入事件。
     ToolExecutionAwaitingUserInput(models::AiChatAwaitingInputBriefEvent),
+    /// 等待客户端工具执行事件。
+    ToolExecutionAwaitingClientAction(models::AiChatAwaitingClientActionBriefEvent),
+    /// 用户插队事件。
+    UserSteer(models::AiChatUserSteerBriefEvent),
     /// 推理结束事件。
     End(models::AiChatEndBriefEvent),
     /// 契约尚未认识的事件。
@@ -55,6 +59,8 @@ impl LingyaAiChatBriefEvent {
             Self::ToolExecution(_) => "tool-execution",
             Self::ToolExecutionSubAgentCall(_) => "tool-execution-sub-agent-call",
             Self::ToolExecutionAwaitingUserInput(_) => "tool-execution-awaiting-user-input",
+            Self::ToolExecutionAwaitingClientAction(_) => "tool-execution-awaiting-client-action",
+            Self::UserSteer(_) => "user-steer",
             Self::End(_) => "end",
             Self::Unknown(event) => &event.r#type,
         }
@@ -78,7 +84,46 @@ pub struct ToolExecutionEvent {
     pub extension: Option<LingyaToolExtension>,
 }
 
-/// 12 种已知工具扩展，以及保留完整 JSON 的未知扩展。
+/// 知识库引用扩展的公开强类型结构。
+#[derive(Clone, Debug, PartialEq)]
+pub struct KnowledgeCitationToolExtension {
+    /// 扩展类别判别值。
+    pub category: String,
+    /// 检索命中的知识引用列表。
+    pub content: Vec<LingyaKnowledgeCitation>,
+    /// 是否使用独立视图渲染。
+    pub special_render: bool,
+}
+
+/// 4 种已知知识库引用，以及保留完整 JSON 的未知引用。
+#[derive(Clone, Debug, PartialEq)]
+pub enum LingyaKnowledgeCitation {
+    /// 文档块引用。
+    Chunk(models::ChunkKnowledgeCitation),
+    /// 图谱实体引用。
+    Entity(models::EntityKnowledgeCitation),
+    /// 图谱社区引用。
+    Community(models::CommunityKnowledgeCitation),
+    /// 图谱事实引用。
+    Claim(models::ClaimKnowledgeCitation),
+    /// 契约尚未认识的知识引用。
+    Unknown(models::UnknownKnowledgeCitation),
+}
+
+impl LingyaKnowledgeCitation {
+    /// 返回稳定的知识引用类型判别值。
+    pub fn citation_type(&self) -> &str {
+        match self {
+            Self::Chunk(_) => "CHUNK",
+            Self::Entity(_) => "ENTITY",
+            Self::Community(_) => "COMMUNITY",
+            Self::Claim(_) => "CLAIM",
+            Self::Unknown(citation) => &citation.r#type,
+        }
+    }
+}
+
+/// 15 种已知工具扩展，以及保留完整 JSON 的未知扩展。
 #[derive(Clone, Debug, PartialEq)]
 pub enum LingyaToolExtension {
     /// 计划审批扩展。
@@ -105,14 +150,22 @@ pub enum LingyaToolExtension {
     SkillResource(models::SkillResourceExtensionToolExtension),
     /// 任务进度扩展。
     TaskProgress(models::TaskProgressExtensionToolExtension),
+    /// 会话日程扩展。
+    ConversationSchedule(models::ConversationScheduleExtensionToolExtension),
+    /// 知识库引用扩展。
+    KnowledgeCitation(KnowledgeCitationToolExtension),
+    /// 客户端工具执行终态摘要扩展。
+    ClientToolExecution(models::ClientToolExecutionExtensionToolExtension),
     /// 契约尚未认识的工具扩展。
     Unknown(models::UnknownToolExtension),
 }
 
-/// 13 种已知聊天事件及未知事件后备类型。 / Known chat events plus the unknown fallback.
+/// 15 种已知聊天事件及未知事件后备类型。 / Known chat events plus the unknown fallback.
 pub type AiChatBriefEvent = LingyaAiChatBriefEvent;
 /// 已知工具扩展及未知扩展后备类型。 / Known tool extensions plus the unknown fallback.
 pub type ToolExtension = LingyaToolExtension;
+/// 已知知识引用及未知引用后备类型。 / Known knowledge citations plus the unknown fallback.
+pub type KnowledgeCitation = LingyaKnowledgeCitation;
 
 /// 按 `type` 解码聊天事件，未知分支保留输入 JSON 原文。
 pub fn decode_ai_chat_brief_event(raw_json: &str) -> Result<LingyaAiChatBriefEvent, LingyaError> {
@@ -148,6 +201,12 @@ pub fn decode_ai_chat_brief_event(raw_json: &str) -> Result<LingyaAiChatBriefEve
         "tool-execution-awaiting-user-input" => {
             LingyaAiChatBriefEvent::ToolExecutionAwaitingUserInput(serde_json::from_str(raw_json)?)
         }
+        "tool-execution-awaiting-client-action" => {
+            LingyaAiChatBriefEvent::ToolExecutionAwaitingClientAction(serde_json::from_str(
+                raw_json,
+            )?)
+        }
+        "user-steer" => LingyaAiChatBriefEvent::UserSteer(serde_json::from_str(raw_json)?),
         "end" => LingyaAiChatBriefEvent::End(serde_json::from_str(raw_json)?),
         _ => LingyaAiChatBriefEvent::Unknown(models::UnknownAiChatBriefEvent::new(
             event_type,
@@ -180,12 +239,66 @@ pub fn decode_tool_extension(raw_json: &str) -> Result<LingyaToolExtension, Ling
         }
         "skillResource" => LingyaToolExtension::SkillResource(serde_json::from_str(raw_json)?),
         "taskProgress" => LingyaToolExtension::TaskProgress(serde_json::from_str(raw_json)?),
+        "conversationSchedule" => {
+            LingyaToolExtension::ConversationSchedule(serde_json::from_str(raw_json)?)
+        }
+        "knowledgeCitation" => {
+            LingyaToolExtension::KnowledgeCitation(decode_knowledge_citation_extension(raw_json)?)
+        }
+        "clientToolExecution" => {
+            LingyaToolExtension::ClientToolExecution(serde_json::from_str(raw_json)?)
+        }
         _ => LingyaToolExtension::Unknown(models::UnknownToolExtension::new(
             category,
             raw_json.to_owned(),
         )),
     };
     Ok(extension)
+}
+
+fn decode_knowledge_citation_extension(
+    raw_json: &str,
+) -> Result<KnowledgeCitationToolExtension, LingyaError> {
+    #[derive(Deserialize)]
+    struct RawKnowledgeCitationExtension {
+        category: String,
+        content: Vec<Box<RawValue>>,
+        #[serde(rename = "specialRender")]
+        special_render: bool,
+    }
+
+    let extension = serde_json::from_str::<RawKnowledgeCitationExtension>(raw_json)?;
+    let content = extension
+        .content
+        .into_iter()
+        .map(|item| decode_knowledge_citation(item.get()))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(KnowledgeCitationToolExtension {
+        category: extension.category,
+        content,
+        special_render: extension.special_render,
+    })
+}
+
+fn decode_knowledge_citation(raw_json: &str) -> Result<LingyaKnowledgeCitation, LingyaError> {
+    #[derive(Deserialize)]
+    struct Envelope {
+        #[serde(rename = "type")]
+        citation_type: String,
+    }
+
+    let citation_type = serde_json::from_str::<Envelope>(raw_json)?.citation_type;
+    let citation = match citation_type.as_str() {
+        "CHUNK" => LingyaKnowledgeCitation::Chunk(serde_json::from_str(raw_json)?),
+        "ENTITY" => LingyaKnowledgeCitation::Entity(serde_json::from_str(raw_json)?),
+        "COMMUNITY" => LingyaKnowledgeCitation::Community(serde_json::from_str(raw_json)?),
+        "CLAIM" => LingyaKnowledgeCitation::Claim(serde_json::from_str(raw_json)?),
+        _ => LingyaKnowledgeCitation::Unknown(models::UnknownKnowledgeCitation::new(
+            citation_type,
+            raw_json.to_owned(),
+        )),
+    };
+    Ok(citation)
 }
 
 fn decode_tool_execution(raw_json: &str) -> Result<ToolExecutionEvent, LingyaError> {

@@ -109,6 +109,43 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
       queuedMessageCount: long, latestRunId: nullable(str), lastUpdateTime: date,
     }),
     CollaborationChildConversation: object({ child: ref("CollaborationChildSummary"), messages: ref("ConversationMessagePage") }),
+    // 1.2.0：客户端工具（Client-Side Tools）与宿主上下文（Host Context）。
+    ClientToolDefinitionInput: object({
+      name: { ...str, pattern: "^[a-zA-Z][a-zA-Z0-9_-]{0,55}$", maxLength: 56, example: "form_patch_fields", description: "外部工具名称（不含 client__ 前缀，字母开头，长度 1-56）。 / External client tool name without the client__ prefix (starts with a letter, 1-56 chars)." },
+      description: { ...str, minLength: 1, maxLength: 1024, example: "Apply RFC 6902 JSON Patch operations to the host form.", description: "供模型理解的工具功能描述。 / Human-readable description for the model." },
+      inputSchema: { type: "object", additionalProperties: true, example: { type: "object", properties: { amount: { type: "number" } } }, description: "工具输入参数的 JSON Schema 对象。 / JSON Schema object describing the tool input parameters." },
+      readOnly: { ...bool, default: false, description: "是否为只读工具；计划模式下仅允许只读客户端工具。 / Whether the tool is read-only; plan mode permits only read-only client tools." },
+      timeoutSeconds: { ...nullable({ ...int, minimum: 5, maximum: 300, default: 60 }), description: "等待外部客户端回传结果的超时秒数（5-300，默认 60）。 / Timeout in seconds waiting for the client tool result (5-300, default 60)." },
+    }, ["name", "description", "inputSchema"]),
+    ClientContextInput: object({
+      type: { ...str, pattern: "^[a-zA-Z0-9._-]{1,32}$", minLength: 1, maxLength: 32, example: "form", description: "宿主上下文类型（如 form、page 等）。 / Host context type (such as form or page)." },
+      revision: { ...nullable({ ...str, maxLength: 64 }), example: "v1" },
+      summary: { ...nullable({ ...str, maxLength: 1000 }), example: "Expense claim draft" },
+      state: { type: "object", additionalProperties: true, example: { amount: 500 }, description: "宿主当前结构化状态快照（如表单值与校验错误）。 / Structured host state snapshot (such as form values and validation errors)." },
+    }, ["type", "state"]),
+    ClientToolCallStatusOutput: object({
+      pending: { ...bool, description: "该调用是否仍在等待客户端提交结果。 / Whether this client-tool call is still awaiting a result." },
+      callId: nullable(str),
+      toolCallId: nullable(str),
+      toolName: nullable(str),
+      arguments: { type: ["object", "null"], additionalProperties: true, example: { amount: 500 }, description: "挂起调用的参数对象；非挂起时为 null。 / Structured arguments of the pending call; null when no longer pending." },
+      serverNow: nullable(date),
+      remainingSeconds: nullable({ ...long, minimum: 0 }),
+    }, ["pending"]),
+    ClientToolResultInput: object({
+      callId: { ...str, minLength: 1, maxLength: 64, description: "由 tool-execution-awaiting-client-action 下发的调用标识。 / Call identifier issued by tool-execution-awaiting-client-action." },
+      conversationId: { ...str, minLength: 1, maxLength: 64, description: "会话 ID，用于归属校验。 / Conversation ID for ownership verification." },
+      messageId: { ...str, minLength: 1, maxLength: 64, description: "消息 ID，用于归属校验。 / Message ID for ownership verification." },
+      status: { ...enumeration("SUCCESS", "ERROR", "REJECTED"), description: "客户端执行结果状态。 / Client-side execution result status." },
+      output: { type: ["object", "null"], additionalProperties: true, example: { applied: ["/amount"], currentRevision: "v2" }, description: "客户端返回的结构化结果对象（序列化后不超过 32 KiB）。 / Structured result object returned by the client (at most 32 KiB serialized)." },
+      errorMessage: nullable({ ...str, maxLength: 2000 }),
+      updatedContext: nullable(ref("ClientContextInput")),
+    }, ["callId", "conversationId", "messageId", "status"]),
+    ClientToolResultOutput: object({
+      accepted: { ...bool, description: "结果是否被原子接收并唤醒等待线程。 / Whether the result was atomically accepted and resumed execution." },
+      code: { ...enumeration("ACCEPTED", "EXPIRED_OR_ALREADY_SUBMITTED"), description: "业务结果码。 / Business result code." },
+      message: nullable(str),
+    }, ["accepted", "code"]),
   });
   Object.assign(schemas.AiChatInput.properties, {
     planMode: { type: ["boolean", "null"], description: "计划模式；省略时沿用会话设置。 / Plan mode; omitted values preserve the conversation setting." },
@@ -116,11 +153,15 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     referenceConversations: { type: ["array", "null"], maxItems: 50, items: ref("ConversationReferenceInput"), description: "本条消息显式引用的历史会话；只表达意图，不授予读取权限。 / Historical conversations explicitly referenced by this message; intent only and grants no read access." },
     conversationGroupId: nullable(long),
     clientMessageId: nullable({ ...str, maxLength: 128 }),
+    imageEditIntents: { type: ["array", "null"], maxItems: 16, items: ref("ImageEditIntentInput"), description: "结构化图片编辑意图列表（最多 16 条）。 / Structured image-edit intents (at most 16 items)." },
+    clientTools: { type: ["array", "null"], maxItems: 20, items: ref("ClientToolDefinitionInput"), description: "本回合可用的客户端工具定义；仅当前请求生效，不跨回合持久保存，且在计划模式/目标模式/插队模式下受限。 / Client-side tool definitions available for this turn only; not persisted across turns and restricted in plan, goal, and steer modes." },
+    clientContext: { oneOf: [ref("ClientContextInput"), { type: "null" }], description: "宿主当前状态快照（如表单值与修订号），每回合动态注入模型消息而不写入系统提示词。 / Current host state snapshot (such as form values and revision) injected dynamically per turn without mutating the system prompt." },
   });
   Object.assign(schemas.AgentsConfig.properties, {
     conversationSchedule: nullable(ref("ConversationScheduleConfig")),
     speech: nullable(ref("AgentsSpeechConfig")),
     asrConfigId: nullable(long),
+    imageToolsetCapabilities: nullable(ref("ImageToolsetFrontendCapabilities")),
   });
   schemas.ConversationUserMessage.properties.text = nullable(str);
   schemas.ConversationUserMessage.properties.referenceConversations = array(ref("ConversationReference"));
@@ -139,6 +180,7 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
   schemas.AiChatStreamInput.properties.messageId.maxLength = 64;
   schemas.AgentsConfig.properties.goal = nullable(ref("AgentGoalConfig"));
   schemas.ConversationConfig.properties.planMode = { ...bool, default: false };
+  schemas.ConversationConfig.properties.imageToolsetCapabilities = nullable(ref("ImageToolsetFrontendCapabilities"));
   schemas.ConversationConfig.required = ["lastChatModelSpec", "planMode"];
   Object.assign(schemas.ConversationSummary.properties, { groupId: nullable(long), groupName: nullable(str) });
   schemas.ConversationSummaryList.properties.page = ref("PageInfo");
@@ -214,6 +256,10 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
   add("patch", "/conversations/{conversationId}/messages/{messageId}/queue", "updateQueuedMessage", "Messages", "200", "ConversationMessage", { parameters: [...conversation, pathParam("messageId")], body: "AgentQueueActionInput" });
   add("get", "/conversations/{conversationId}/workspace/files/versions", "listWorkspaceFileVersions", "Workspace", "200", "WorkspaceFileVersionPage", { parameters: [...conversation, ...listParams,
     queryParam("path", { ...str, minLength: 1, maxLength: 1024 }, true), queryParam("includeDeleted", { ...bool, default: true })] });
+  // 1.2.0：客户端工具挂起状态查询与结果提交端点（均返回 200 OK）。
+  add("get", "/client-tool/{callId}/status", "getClientToolStatus", "Interactions", "200", "ClientToolCallStatusOutput", { parameters: [
+    pathParam("callId"), queryParam("conversationId", { ...str, minLength: 1, maxLength: 64 }, true), queryParam("messageId", { ...str, minLength: 1, maxLength: 64 }, true)] });
+  add("post", "/client-tool/result", "submitClientToolResult", "Interactions", "200", "ClientToolResultOutput", { body: "ClientToolResultInput" });
   const hmac = spec.security[0];
   const tokenUsage = "十分钟内有效的一次性渠道令牌，绑定签发时的渠道和用户身份。截止 expiresAt 前仅能认证一个新请求；认证成功即消费，业务失败不退还。每次新请求、重试或 SSE/WebSocket 重连都必须重新签发，不得缓存复用。使用 X-OpenAPI-Token，与所有 HMAC 鉴权头互斥，不能用于 presign。 / A single-use channel token valid for ten minutes, bound to the issuing channel and user. It authenticates only one new request before expiresAt and is consumed on successful authentication even if the business operation fails. Obtain a fresh token for every new request, retry, or SSE/WebSocket reconnection; never cache or reuse it. Send X-OpenAPI-Token without any HMAC authentication headers; tokens cannot call presign.";
   schemas.OpenApiToken.description = tokenUsage;
@@ -240,6 +286,8 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     pauseGoal: ["暂停目标 / Pause goal", "携带目标标识与版本，暂停并撤销自动续跑授权。", "Pause the identified goal at the expected revision and revoke automatic continuation."],
     resumeGoal: ["恢复目标 / Resume goal", "携带目标标识与版本，恢复目标并重新授予自动续跑授权。", "Resume the identified goal at the expected revision and authorize automatic continuation."],
     clearGoal: ["清除目标 / Clear goal", "携带目标标识与版本，清除目标并保留墓碑。", "Clear the identified goal at the expected revision and preserve its tombstone."],
+    getClientToolStatus: ["查询客户端工具挂起状态 / Get client-tool call status", "断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。", "Verify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally."],
+    submitClientToolResult: ["提交客户端工具执行结果 / Submit client-tool execution result", "将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。", "Return the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false."],
   };
   for (const [id, [summary, zh, en]] of Object.entries(descriptions)) {
     summaries[id] = summary;
