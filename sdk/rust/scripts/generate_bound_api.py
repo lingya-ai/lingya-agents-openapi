@@ -289,6 +289,8 @@ def _patch_tagged_enum(
     """Replace serde's internally-tagged Deserialize with RawValue dispatch so inner discriminator fields and unknown variants work."""
     path = ROOT / "src/models" / filename
     source = path.read_text(encoding="utf-8")
+    if f"impl<'de> Deserialize<'de> for {enum_name}" in source:
+        return
     source = source.replace(
         f'#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]\n#[serde(tag = "{tag_field}")]',
         "#[derive(Clone, Debug, PartialEq, Serialize)]\n#[serde(untagged)]",
