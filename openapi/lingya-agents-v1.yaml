@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lingya Agents OpenAPI
-  version: 1.2.0
+  version: 1.3.0
   description: |-
     本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。
 
@@ -165,6 +165,8 @@ paths:
                   defaultModel:
                     keyGroupId: 42
                     model: example-model
+                    thinking: true
+                    thinkingLevel: MINIMAL
                   modelKeyGroups:
                     - keyGroupId: 42
                       keyGroupName: Example models
@@ -178,6 +180,11 @@ paths:
                           supportImage: true
                           supportVideo: true
                           thinkingMode: true
+                          thinkingConfig:
+                            alwaysOn: true
+                            supportedLevels:
+                              - MINIMAL
+                            defaultLevel: MINIMAL
                 supportAttachmentExt:
                   - ext: example
                     media: example
@@ -308,6 +315,7 @@ paths:
                   keyGroupId: 42
                   model: example-model
                   thinking: true
+                  thinkingLevel: MINIMAL
                   stopSequences:
                     - example
                   temperature: 0
@@ -422,6 +430,8 @@ paths:
                 messageId: message-demo-001
                 disposition: queued
                 status: COMPLETED
+                placement: STEERING
+                parentMessageId: example
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -449,6 +459,7 @@ paths:
                 keyGroupId: 42
                 model: example-model
                 thinking: true
+                thinkingLevel: MINIMAL
                 stopSequences:
                   - example
                 temperature: 0
@@ -543,6 +554,7 @@ paths:
                 "keyGroupId": 42,
                 "model": "example-model",
                 "thinking": true,
+                "thinkingLevel": "MINIMAL",
                 "stopSequences": [
                   "example"
                 ],
@@ -625,6 +637,7 @@ paths:
                 "keyGroupId": 42,
                 "model": "example-model",
                 "thinking": true,
+                "thinkingLevel": "MINIMAL",
                 "stopSequences": [
                   "example"
                 ],
@@ -739,6 +752,8 @@ paths:
                 messageId: message-demo-001
                 disposition: queued
                 status: COMPLETED
+                placement: STEERING
+                parentMessageId: example
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -766,6 +781,7 @@ paths:
                 keyGroupId: 42
                 model: example-model
                 thinking: true
+                thinkingLevel: MINIMAL
                 stopSequences:
                   - example
                 temperature: 0
@@ -860,6 +876,7 @@ paths:
                 "keyGroupId": 42,
                 "model": "example-model",
                 "thinking": true,
+                "thinkingLevel": "MINIMAL",
                 "stopSequences": [
                   "example"
                 ],
@@ -942,6 +959,7 @@ paths:
                 "keyGroupId": 42,
                 "model": "example-model",
                 "thinking": true,
+                "thinkingLevel": "MINIMAL",
                 "stopSequences": [
                   "example"
                 ],
@@ -3484,6 +3502,23 @@ paths:
                       referenceConversations:
                         - id: example
                           title: Quarterly report summary
+                      imageEditIntents:
+                        - sourcePath: example
+                          sourceFileId: 1
+                          resolvedSourceFileId: 1
+                          sourceFileName: example
+                          sourceMimeType: example
+                          sourceFileSize: 0
+                          editMode: REPAINT_SELECTED
+                          maskBoxes:
+                            - x: 0
+                              y: 0
+                              width: 0
+                              height: 0
+                          maskFileId: 1
+                          maskPath: example
+                          maskFileName: example
+                          maskFileSize: 0
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -3644,6 +3679,23 @@ paths:
                   referenceConversations:
                     - id: example
                       title: Quarterly report summary
+                  imageEditIntents:
+                    - sourcePath: example
+                      sourceFileId: 1
+                      resolvedSourceFileId: 1
+                      sourceFileName: example
+                      sourceMimeType: example
+                      sourceFileSize: 0
+                      editMode: REPAINT_SELECTED
+                      maskBoxes:
+                        - x: 0
+                          y: 0
+                          width: 0
+                          height: 0
+                      maskFileId: 1
+                      maskPath: example
+                      maskFileName: example
+                      maskFileSize: 0
                   metadata: {}
                 inputTokens: 0
                 outputTokens: 0
@@ -4040,6 +4092,23 @@ paths:
                       referenceConversations:
                         - id: example
                           title: Quarterly report summary
+                      imageEditIntents:
+                        - sourcePath: example
+                          sourceFileId: 1
+                          resolvedSourceFileId: 1
+                          sourceFileName: example
+                          sourceMimeType: example
+                          sourceFileSize: 0
+                          editMode: REPAINT_SELECTED
+                          maskBoxes:
+                            - x: 0
+                              y: 0
+                              width: 0
+                              height: 0
+                          maskFileId: 1
+                          maskPath: example
+                          maskFileName: example
+                          maskFileSize: 0
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -5126,6 +5195,23 @@ paths:
                   referenceConversations:
                     - id: example
                       title: Quarterly report summary
+                  imageEditIntents:
+                    - sourcePath: example
+                      sourceFileId: 1
+                      resolvedSourceFileId: 1
+                      sourceFileName: example
+                      sourceMimeType: example
+                      sourceFileSize: 0
+                      editMode: REPAINT_SELECTED
+                      maskBoxes:
+                        - x: 0
+                          y: 0
+                          width: 0
+                          height: 0
+                      maskFileId: 1
+                      maskPath: example
+                      maskFileName: example
+                      maskFileSize: 0
                   metadata: {}
                 inputTokens: 0
                 outputTokens: 0
@@ -5281,6 +5367,23 @@ paths:
                   referenceConversations:
                     - id: example
                       title: Quarterly report summary
+                  imageEditIntents:
+                    - sourcePath: example
+                      sourceFileId: 1
+                      resolvedSourceFileId: 1
+                      sourceFileName: example
+                      sourceMimeType: example
+                      sourceFileSize: 0
+                      editMode: REPAINT_SELECTED
+                      maskBoxes:
+                        - x: 0
+                          y: 0
+                          width: 0
+                          height: 0
+                      maskFileId: 1
+                      maskPath: example
+                      maskFileName: example
+                      maskFileSize: 0
                   metadata: {}
                 inputTokens: 0
                 outputTokens: 0
@@ -5978,7 +6081,8 @@ paths:
                 question: Should the plan continue?
                 questionDetails: Review the proposed steps.
                 options:
-                  - example
+                  - text: example
+                    recommended: true
                 multiple: true
         "401":
           $ref: "#/components/responses/Error"
@@ -6941,6 +7045,7 @@ paths:
                     referenceId: 1001
                     title: Quarterly report summary
                     description: Example generated artifact
+                    sourceDeleted: true
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -7085,6 +7190,7 @@ paths:
                 referenceId: 1001
                 title: Quarterly report summary
                 description: Example generated artifact
+                sourceDeleted: true
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -8223,6 +8329,23 @@ paths:
                       referenceConversations:
                         - id: example
                           title: Quarterly report summary
+                      imageEditIntents:
+                        - sourcePath: example
+                          sourceFileId: 1
+                          resolvedSourceFileId: 1
+                          sourceFileName: example
+                          sourceMimeType: example
+                          sourceFileSize: 0
+                          editMode: REPAINT_SELECTED
+                          maskBoxes:
+                            - x: 0
+                              y: 0
+                              width: 0
+                              height: 0
+                          maskFileId: 1
+                          maskPath: example
+                          maskFileName: example
+                          maskFileSize: 0
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -9295,7 +9418,7 @@ paths:
                 state: RUNNING
                 text: example
                 durationMillis: 1
-                provider: ONNX_SENSEVOICE
+                provider: onnx_sensevoice
                 failureCode: example
                 failureMessage: example
         "401":
@@ -9328,7 +9451,7 @@ paths:
                 sampleRateHz: 1
                 durationMillis: 0
                 sizeBytes: 248832
-              language: AUTO
+              language: auto
               waitMillis: 0
         description: 转写已上传音频 / Transcribe an uploaded audio file 的 JSON 请求参数。 / JSON request parameters for transcribeSpeech.
       description: |-
@@ -9385,7 +9508,7 @@ paths:
                 "durationMillis": 0,
                 "sizeBytes": 248832
               },
-              "language": "AUTO",
+              "language": "auto",
               "waitMillis": 0
             }
         - lang: Shell
@@ -9408,7 +9531,7 @@ paths:
                 "durationMillis": 0,
                 "sizeBytes": 248832
               },
-              "language": "AUTO",
+              "language": "auto",
               "waitMillis": 0
             }
             JSON
@@ -10891,6 +11014,23 @@ paths:
                         referenceConversations:
                           - id: example
                             title: Quarterly report summary
+                        imageEditIntents:
+                          - sourcePath: example
+                            sourceFileId: 1
+                            resolvedSourceFileId: 1
+                            sourceFileName: example
+                            sourceMimeType: example
+                            sourceFileSize: 0
+                            editMode: REPAINT_SELECTED
+                            maskBoxes:
+                              - x: 0
+                                y: 0
+                                width: 0
+                                height: 0
+                            maskFileId: 1
+                            maskPath: example
+                            maskFileName: example
+                            maskFileSize: 0
                         metadata: {}
                       inputTokens: 0
                       outputTokens: 0
@@ -11246,6 +11386,23 @@ paths:
                       referenceConversations:
                         - id: example
                           title: Quarterly report summary
+                      imageEditIntents:
+                        - sourcePath: example
+                          sourceFileId: 1
+                          resolvedSourceFileId: 1
+                          sourceFileName: example
+                          sourceMimeType: example
+                          sourceFileSize: 0
+                          editMode: REPAINT_SELECTED
+                          maskBoxes:
+                            - x: 0
+                              y: 0
+                              width: 0
+                              height: 0
+                          maskFileId: 1
+                          maskPath: example
+                          maskFileName: example
+                          maskFileSize: 0
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -11993,6 +12150,11 @@ components:
             - type: boolean
             - type: "null"
           description: 字段 thinking / thinking field。
+        thinkingLevel:
+          oneOf:
+            - $ref: "#/components/schemas/ThinkingLevel"
+            - type: "null"
+          description: 字段 thinkingLevel / thinking level field。
         stopSequences:
           oneOf:
             - type: array
@@ -12061,6 +12223,37 @@ components:
           description: 字段 media / media field。
       description: AttachmentExtension 的公开协议结构。 / Public contract for attachment extension.
       additionalProperties: false
+    ThinkingLevel:
+      type: string
+      enum:
+        - MINIMAL
+        - LOW
+        - MEDIUM
+        - HIGH
+        - XHIGH
+        - MAX
+      description: 平台统一标准逻辑思考等级（按推理强度由低到高有序排列）。 / Canonical platform thinking intensity level ordered from lowest to highest.
+    ThinkingCapabilityConfig:
+      type: object
+      additionalProperties: false
+      required:
+        - alwaysOn
+        - supportedLevels
+      properties:
+        alwaysOn:
+          type: boolean
+          description: 字段 alwaysOn / always on field。
+        supportedLevels:
+          type: array
+          items:
+            $ref: "#/components/schemas/ThinkingLevel"
+          description: 字段 supportedLevels / supported levels field。
+        defaultLevel:
+          oneOf:
+            - $ref: "#/components/schemas/ThinkingLevel"
+            - type: "null"
+          description: 字段 defaultLevel / default level field。
+      description: ThinkingCapabilityConfig 的公开协议结构。 / Public contract for thinking capability config.
     DefaultModel:
       type: object
       required:
@@ -12074,6 +12267,16 @@ components:
         model:
           type: string
           description: 字段 model / model field。
+        thinking:
+          oneOf:
+            - type: boolean
+            - type: "null"
+          description: 字段 thinking / thinking field。
+        thinkingLevel:
+          oneOf:
+            - $ref: "#/components/schemas/ThinkingLevel"
+            - type: "null"
+          description: 字段 thinkingLevel / thinking level field。
       description: DefaultModel 的公开协议结构。 / Public contract for default model.
       additionalProperties: false
     ChatModelConfig:
@@ -12118,6 +12321,11 @@ components:
         thinkingMode:
           type: boolean
           description: 字段 thinkingMode / thinking mode field。
+        thinkingConfig:
+          oneOf:
+            - $ref: "#/components/schemas/ThinkingCapabilityConfig"
+            - type: "null"
+          description: 字段 thinkingConfig / thinking config field。
       description: ChatModelConfig 的公开协议结构。 / Public contract for chat model config.
       additionalProperties: false
     ModelKeyGroup:
@@ -12278,6 +12486,19 @@ components:
         status:
           type: string
           description: 当前状态 / current status。 Persisted message status. Unknown future values must be preserved.
+        placement:
+          oneOf:
+            - type: string
+              enum:
+                - STEERING
+            - type: "null"
+          description: 字段 placement / placement field。
+        parentMessageId:
+          oneOf:
+            - type: string
+              description: 字段 contentMd5 / content md5 field。
+            - type: "null"
+          description: 字段 parentMessageId / parent message id field。
       description: AiChatSubmission 的公开协议结构。 / Public contract for ai chat submission.
       additionalProperties: false
     AgentsConfig:
@@ -12782,6 +13003,13 @@ components:
           items:
             $ref: "#/components/schemas/ConversationReference"
           description: 字段 referenceConversations / reference conversations field。
+        imageEditIntents:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ImageEditIntent"
+            - type: "null"
+          description: 字段 imageEditIntents / image edit intents field。
         metadata:
           type: object
           additionalProperties: true
@@ -13255,7 +13483,7 @@ components:
           description: 字段 serverNow / server now field。
         timeoutSeconds:
           type: integer
-          format: int64
+          format: int32
           minimum: 1
           description: 字段 timeoutSeconds / timeout seconds field。
         questionDetails:
@@ -13330,7 +13558,7 @@ components:
           minimum: 0
           description: 字段 executionTimeMillis / execution time millis field。
         totalUsage:
-          $ref: "#/components/schemas/Usage"
+          $ref: "#/components/schemas/EventUsage"
           description: 字段 totalUsage / total usage field。
         messageContextUsageRatio:
           oneOf:
@@ -13507,7 +13735,7 @@ components:
             - array
             - "null"
           items:
-            type: string
+            $ref: "#/components/schemas/AskUserQuestionOption"
           description: 字段 options / options field。
         multiple:
           type:
@@ -13560,6 +13788,7 @@ components:
         module:
           type: string
           const: ai-chat-attachments
+          maxLength: 50
           description: 字段 module / module field。
         contentMd5:
           type: string
@@ -13662,8 +13891,6 @@ components:
       required:
         - id
         - fileName
-        - contentMd5
-        - size
         - createdTime
         - lastUpdateTime
       properties:
@@ -13675,12 +13902,16 @@ components:
           type: string
           description: 文件名 / file name。
         contentMd5:
-          type: string
+          oneOf:
+            - type: string
+            - type: "null"
           description: 字段 contentMd5 / content md5 field。
         size:
-          type: integer
-          format: int64
-          minimum: 0
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+            - type: "null"
           description: 大小（字节）或分页容量 / byte size or page size。
         createdTime:
           type: string
@@ -13733,6 +13964,7 @@ components:
       required:
         - type
         - referenceId
+        - sourceDeleted
       properties:
         type:
           type: string
@@ -13751,6 +13983,9 @@ components:
             - type: string
             - type: "null"
           description: 可读说明 / human-readable description。
+        sourceDeleted:
+          type: boolean
+          description: 来源知识库是否已软删除。 / Whether the source knowledge item has been soft-deleted.
       description: CitationMetadata 的公开协议结构。 / Public contract for citation metadata.
     CitationMetadataList:
       type: object
@@ -13940,6 +14175,59 @@ components:
             - type: "null"
           description: 字段 inputBreakdownCoverageRate / input breakdown coverage rate field。
       description: Usage 的公开协议结构。 / Public contract for usage.
+    EventUsage:
+      type: object
+      additionalProperties: false
+      required:
+        - inputTokens
+        - outputTokens
+        - totalTokens
+      properties:
+        inputTokens:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 输入 Token 数 / input token count。
+        outputTokens:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 输出 Token 数 / output token count。
+        totalTokens:
+          type: integer
+          format: int64
+          minimum: 0
+          readOnly: true
+          description: 总 Token 数 / total token count。
+        promptTokens:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+              description: 输入 Token 数的兼容别名（过渡期双写）。 / Compatibility alias of inputTokens emitted during transition.
+            - type: "null"
+          description: 字段 promptTokens / prompt tokens field。
+        completionTokens:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+              description: 输出 Token 数的兼容别名（过渡期双写）。 / Compatibility alias of outputTokens emitted during transition.
+            - type: "null"
+          description: 字段 completionTokens / completion tokens field。
+        inputTokenBreakdown:
+          oneOf:
+            - $ref: "#/components/schemas/InputTokenBreakdown"
+            - type: "null"
+          description: 字段 inputTokenBreakdown / input token breakdown field。
+        reasoningTokens:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+            - type: "null"
+          description: 字段 reasoningTokens / reasoning tokens field。
+      description: EventUsage 的公开协议结构。 / Public contract for event usage.
     MediaAttachment:
       type: object
       additionalProperties: false
@@ -17049,12 +17337,12 @@ components:
         language:
           type: string
           enum:
-            - AUTO
-            - ZH
-            - YUE
-            - EN
-            - JA
-            - KO
+            - auto
+            - zh
+            - yue
+            - en
+            - ja
+            - ko
           description: 字段 language / language field。
         waitMillis:
           oneOf:
@@ -17097,8 +17385,9 @@ components:
           oneOf:
             - type: string
               enum:
-                - ONNX_SENSEVOICE
-                - DEEPSEEK
+                - onnx_sensevoice
+                - deepseek
+                - tencent_cloud
             - type: "null"
           description: 字段 provider / provider field。
         failureCode:

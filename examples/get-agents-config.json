@@ -9,7 +9,9 @@
       "modelConfig": {
         "defaultModel": {
           "keyGroupId": 42,
-          "model": "example-model"
+          "model": "example-model",
+          "thinking": true,
+          "thinkingLevel": "MEDIUM"
         },
         "modelKeyGroups": [
           {
@@ -25,7 +27,12 @@
                 "maxOutputTokens": 8192,
                 "supportImage": true,
                 "supportVideo": false,
-                "thinkingMode": false
+                "thinkingMode": true,
+                "thinkingConfig": {
+                  "alwaysOn": false,
+                  "supportedLevels": ["LOW", "MEDIUM", "HIGH"],
+                  "defaultLevel": "MEDIUM"
+                }
               }
             ]
           }

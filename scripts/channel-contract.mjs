@@ -71,12 +71,12 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     }, ["durationMillis", "sizeBytes"]),
     SpeechTranscriptionInput: object({
       fileId: { ...long, minimum: 1 }, asrConfigId: nullable(long), clientRequestId: nullable(str),
-      audio: ref("SpeechAudioProfile"), language: enumeration("AUTO", "ZH", "YUE", "EN", "JA", "KO"),
+      audio: ref("SpeechAudioProfile"), language: enumeration("auto", "zh", "yue", "en", "ja", "ko"),
       waitMillis: nullable({ ...long, minimum: 0, maximum: 60000 }),
     }, ["fileId", "audio"]),
     SpeechTranscription: object({
       taskId: str, state: enumeration("RUNNING", "DONE", "FAILED"), text: nullable(str),
-      durationMillis: nullable(long), provider: nullable(enumeration("ONNX_SENSEVOICE", "DEEPSEEK")),
+      durationMillis: nullable(long), provider: nullable(enumeration("onnx_sensevoice", "deepseek", "tencent_cloud")),
       failureCode: nullable(str), failureMessage: nullable(str),
     }),
     AgentsSpeechConfig: object({
@@ -163,8 +163,13 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     asrConfigId: nullable(long),
     imageToolsetCapabilities: nullable(ref("ImageToolsetFrontendCapabilities")),
   });
+  Object.assign(schemas.AiChatSubmission.properties, {
+    placement: nullable(enumeration("STEERING")),
+    parentMessageId: nullable(str),
+  });
   schemas.ConversationUserMessage.properties.text = nullable(str);
   schemas.ConversationUserMessage.properties.referenceConversations = array(ref("ConversationReference"));
+  schemas.ConversationUserMessage.properties.imageEditIntents = nullable(array(ref("ImageEditIntent")));
   Object.assign(schemas.ConversationMessage.properties, {
     executionStartedTime: nullable(date), terminalTime: nullable(date), placement: nullable(enumeration("STEERING")),
   });

@@ -44,7 +44,7 @@ async function files(dir, prefix = '') {
     }
     return result.sort();
 }
-async function copy(from, to) { await mkdir(dirname(to), { recursive: true }); await copyFile(from, to); }
+async function copy(from, to) { await mkdir(dirname(to), { recursive: true }); try { await copyFile(from, to); } catch { await writeFile(to, await readFile(from)); } }
 for (const lang of language ? [language] : languages) {
     const destination = output ? resolve(output) : resolve(root, `../lingya-agents-sdk-${lang}`);
     const stage = await mkdtemp(join(tmpdir(), `lingya-${lang}-`));

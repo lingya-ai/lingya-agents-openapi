@@ -18,7 +18,7 @@ const operations = Object.entries(yaml.paths).flatMap(([path, item]) =>
     .map(([method, operation]) => ({ path, method, operation })),
 );
 
-if (yaml.info.version !== "1.2.0") throw new Error(`Expected contract version 1.2.0, found ${yaml.info.version}`);
+if (yaml.info.version !== "1.3.0") throw new Error(`Expected contract version 1.3.0, found ${yaml.info.version}`);
 if (operations.length !== 81) throw new Error(`Expected 81 operations, found ${operations.length}`);
 if (yaml.tags.length !== 10) throw new Error(`Expected 10 business groups, found ${yaml.tags.length}`);
 const ids = operations.map(({ operation }) => operation.operationId);

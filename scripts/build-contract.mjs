@@ -92,12 +92,29 @@ const schemas = {
       media: { type: "string" },
     },
   },
+  ThinkingLevel: {
+    type: "string",
+    enum: ["MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH", "MAX"],
+    description: "平台统一标准逻辑思考等级（按推理强度由低到高有序排列）。 / Canonical platform thinking intensity level ordered from lowest to highest.",
+  },
+  ThinkingCapabilityConfig: {
+    type: "object",
+    additionalProperties: false,
+    required: ["alwaysOn", "supportedLevels"],
+    properties: {
+      alwaysOn: { type: "boolean" },
+      supportedLevels: { type: "array", items: ref("ThinkingLevel") },
+      defaultLevel: { oneOf: [ref("ThinkingLevel"), { type: "null" }] },
+    },
+  },
   DefaultModel: {
     type: "object",
     required: ["keyGroupId", "model"],
     properties: {
       keyGroupId: { type: "integer", format: "int64" },
       model: { type: "string" },
+      thinking: { oneOf: [{ type: "boolean" }, { type: "null" }] },
+      thinkingLevel: { oneOf: [ref("ThinkingLevel"), { type: "null" }] },
     },
   },
   ChatModelConfig: {
@@ -113,6 +130,7 @@ const schemas = {
       supportImage: { type: "boolean" },
       supportVideo: { type: "boolean" },
       thinkingMode: { type: "boolean" },
+      thinkingConfig: { oneOf: [ref("ThinkingCapabilityConfig"), { type: "null" }] },
     },
   },
   ModelKeyGroup: {
@@ -336,7 +354,7 @@ const schemas = {
   },
   OperationResult: { type: "object", required: ["success"], properties: { success: { type: "boolean" }, message: { type: ["string", "null"] } }, additionalProperties: true },
   PlanStatus: { type: "object", required: ["pending", "status"], properties: { pending: { type: "boolean" }, status: { type: "string" } } },
-  UserInputStatus: { type: "object", required: ["pending"], properties: { pending: { type: "boolean" }, question: { type: ["string", "null"] }, questionDetails: { type: ["string", "null"] }, options: { type: ["array", "null"], items: { type: "string" } }, multiple: { type: ["boolean", "null"] } } },
+  UserInputStatus: { type: "object", required: ["pending"], properties: { pending: { type: "boolean" }, question: { type: ["string", "null"] }, questionDetails: { type: ["string", "null"] }, options: { type: ["array", "null"], items: ref("AskUserQuestionOption") }, multiple: { type: ["boolean", "null"] } } },
   UserInputAnswerInput: { type: "object", required: ["conversationId", "messageId", "questionId", "selectedOptions"], properties: { conversationId: { type: "string" }, messageId: { type: "string" }, questionId: { type: "string" }, selectedOptions: { type: "array", items: { type: "string" } }, customInput: { type: ["string", "null"] } } },
   GeneratePreSignedUrlInput: {
     type: "object",
@@ -397,6 +415,7 @@ Object.assign(schemas, {
     keyGroupId: { type: "integer", format: "int64", minimum: 1 },
     model: { type: "string", minLength: 1 },
     thinking: nullable({ type: "boolean" }),
+    thinkingLevel: nullable(ref("ThinkingLevel")),
     stopSequences: nullable(arrayOf({ type: "string" })),
     temperature: nullable({ type: "number", format: "double", minimum: 0, maximum: 2 }),
     maxTokens: nullable({ type: "integer", format: "int32", minimum: 1 }),
@@ -461,6 +480,15 @@ Object.assign(schemas, {
     reasoningTokens: nullable({ type: "integer", format: "int64", minimum: 0 }),
     cacheHitRate: nullable({ type: "number", format: "double", readOnly: true }),
     inputBreakdownCoverageRate: nullable({ type: "number", format: "double", readOnly: true }),
+  }),
+  EventUsage: objectOf(["inputTokens", "outputTokens", "totalTokens"], {
+    inputTokens: { type: "integer", format: "int64", minimum: 0 },
+    outputTokens: { type: "integer", format: "int64", minimum: 0 },
+    totalTokens: { type: "integer", format: "int64", minimum: 0, readOnly: true },
+    promptTokens: nullable({ type: "integer", format: "int64", minimum: 0, description: "输入 Token 数的兼容别名（过渡期双写）。 / Compatibility alias of inputTokens emitted during transition." }),
+    completionTokens: nullable({ type: "integer", format: "int64", minimum: 0, description: "输出 Token 数的兼容别名（过渡期双写）。 / Compatibility alias of outputTokens emitted during transition." }),
+    inputTokenBreakdown: nullable(ref("InputTokenBreakdown")),
+    reasoningTokens: nullable({ type: "integer", format: "int64", minimum: 0 }),
   }),
   MediaAttachment: objectOf(["fileId", "path", "fileSize", "fileName", "mimeType"], {
     fileId: { type: "integer", format: "int64" },
@@ -541,7 +569,7 @@ Object.assign(schemas, {
     nonFileArtifacts: arrayOf(ref("WorkspaceNonFileArtifact")),
   }),
   GeneratePreSignedUrlInput: objectOf(["fileName", "module", "contentMd5"], {
-    fileName: { type: "string", maxLength: 255 }, module: { type: "string", const: "ai-chat-attachments" },
+    fileName: { type: "string", maxLength: 255 }, module: { type: "string", const: "ai-chat-attachments", maxLength: 50 },
     contentMd5: { type: "string", maxLength: 64 }, fileId: nullable({ type: "integer", format: "int64" }),
     sizeBytes: nullable({ type: "integer", format: "int64", minimum: 0 }),
   }),
@@ -551,16 +579,17 @@ Object.assign(schemas, {
     formFields: { type: "object", additionalProperties: { type: "string" } },
     maximumBytes: nullable({ type: "integer", format: "int64", minimum: 0 }),
   }),
-  AgentFile: objectOf(["id", "fileName", "contentMd5", "size", "createdTime", "lastUpdateTime"], {
-    id: { type: "integer", format: "int64" }, fileName: { type: "string" }, contentMd5: { type: "string" },
-    size: { type: "integer", format: "int64", minimum: 0 }, createdTime: { type: "string", format: "date-time" },
+  AgentFile: objectOf(["id", "fileName", "createdTime", "lastUpdateTime"], {
+    id: { type: "integer", format: "int64" }, fileName: { type: "string" }, contentMd5: nullable({ type: "string" }),
+    size: nullable({ type: "integer", format: "int64", minimum: 0 }), createdTime: { type: "string", format: "date-time" },
     lastUpdateTime: { type: "string", format: "date-time" },
   }),
   PreSignedReadUrl: objectOf(["url"], { url: { type: "string", format: "uri" } }),
   ReturnedReference: objectOf(["citationType", "referenceId"], { citationType: { type: "string" }, referenceId: { type: "integer", format: "int64" } }),
-  CitationMetadata: objectOf(["type", "referenceId"], {
+  CitationMetadata: objectOf(["type", "referenceId", "sourceDeleted"], {
     type: { type: "string" }, referenceId: { type: "integer", format: "int64" },
     title: nullable({ type: "string" }), description: nullable({ type: "string" }),
+    sourceDeleted: { type: "boolean", description: "来源知识库是否已软删除。 / Whether the source knowledge item has been soft-deleted." },
   }),
   WorkspaceFile: objectOf(["fileId", "relativePath", "size", "fileName", "mimeType", "lastUpdateTime"], {
     fileId: { type: "integer", format: "int64" },
@@ -727,7 +756,7 @@ Object.assign(schemas, {
   AiChatAwaitingInputBriefEvent: discriminatedObject("type", "tool-execution-awaiting-user-input", ["toolCallId", "toolName", "questionId", "question", "options", "multiple", "timeoutSeconds"], {
     toolCallId: { type: "string" }, toolName: { type: "string" }, questionId: { type: "string" }, question: { type: "string" },
     options: arrayOf(ref("AskUserQuestionOption")), multiple: { type: "boolean" }, serverNow: nullable({ type: "string", format: "date-time" }),
-    timeoutSeconds: { type: "integer", format: "int64", minimum: 1 }, questionDetails: nullable({ type: "string" }),
+    timeoutSeconds: { type: "integer", format: "int32", minimum: 1 }, questionDetails: nullable({ type: "string" }),
   }),
   AiChatAwaitingClientActionBriefEvent: discriminatedObject("type", "tool-execution-awaiting-client-action", ["callId", "toolCallId", "toolName", "arguments", "timeoutSeconds"], {
     callId: { type: "string" }, toolCallId: { type: "string" }, toolName: { type: "string" },
@@ -740,7 +769,7 @@ Object.assign(schemas, {
     timeoutSeconds: { type: "integer", format: "int32", minimum: 1 },
   }),
   AiChatEndBriefEvent: discriminatedObject("type", "end", ["executionTimeMillis", "totalUsage", "artifacts", "nonFileArtifacts"], {
-    executionTimeMillis: { type: "integer", format: "int64", minimum: 0 }, totalUsage: ref("Usage"),
+    executionTimeMillis: { type: "integer", format: "int64", minimum: 0 }, totalUsage: ref("EventUsage"),
     messageContextUsageRatio: nullable({ type: "number", format: "double" }), contextWindowUsage: nullable(ref("ConversationContextUsage")),
     artifacts: arrayOf(ref("ArtifactInfo")), nonFileArtifacts: arrayOf(ref("WorkspaceNonFileArtifact")),
     conflictPaths: arrayOf({ type: "string" }),
@@ -956,7 +985,7 @@ const spec = {
   openapi: "3.1.0",
   info: {
     title: "Lingya Agents OpenAPI",
-    version: "1.2.0",
+    version: "1.3.0",
     description: [
       "本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。",
       "This contract describes the public Lingya Agents channel API for trusted servers. Requests use OPENAPI-HMAC-SHA256-V1 or short-lived channel tokens, and Studio administration endpoints are excluded. The online reference only displays requests and never collects or stores a secret in the browser.",
