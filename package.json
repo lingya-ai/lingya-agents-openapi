@@ -13,7 +13,7 @@
     "check:sdks": "node scripts/generate-sdks.mjs --check"
   },
   "devDependencies": {
-    "@openapitools/openapi-generator-cli": "2.41.0",
+    "@openapitools/openapi-generator-cli": "2.44.0",
     "@redocly/cli": "2.53.2",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
