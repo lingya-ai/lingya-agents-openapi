@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-24
+
+- Align `ChunkKnowledgeCitation` with the rebuilt knowledge retrieval DTO: remove obsolete `fromSubchunk`, `matchedSubchunks`, `mainChunkScore`, and `SubchunkMatch`, and add `MULTI_HOP` to `ChunkKnowledgeCitation.source`.
+- Add end-of-turn knowledge citation whitelist validation fields to `AiChatEndBriefEvent` (`knowledgeCitations` using new `KnowledgeEndCitationItem`, `citationValidationStatus`, and `invalidCitationCount`).
+- Add `providerConfirmedInputTokens` to `ConversationContextUsage` (returned by `getConversationContextUsage` and `AiChatEndBriefEvent.contextWindowUsage`).
+- Expose optional `placement` (`AgentMessagePlacementIntent`: `QUEUE` | `STEER`) on `AiChatInput` and optional `hideInlinedSteering` query parameter on `listConversationMessages` and `getCollaborationChildConversation`.
+- Document `409 Conflict` responses on `createChat`, `continueChat`, and `updateQueuedMessage` (including awaiting human interaction gates).
+
 ## 1.1.0 - 2026-12-01
 
 - Publish every OpenAPI-channel operation: the contract now covers 79 operations (was 64), including the capabilities previously excluded from the public surface.

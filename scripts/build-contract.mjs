@@ -459,6 +459,12 @@ Object.assign(schemas, {
       activeUsageRatio: nullable({ type: "number", format: "double" }),
       requiredUsageRatio: nullable({ type: "number", format: "double" }),
       calculationSource: { type: "string" },
+      providerConfirmedInputTokens: nullable({
+        type: "integer",
+        format: "int64",
+        minimum: 0,
+        description: "供应商最近一次真实计费回报确认的纯输入 Token 数；无有效锚点时为 null。 / Provider-confirmed input token count from the latest billing anchor; null when unavailable.",
+      }),
     },
   ),
   ConversationTitle: objectOf(["conversationId", "titleState"], {
@@ -768,11 +774,21 @@ Object.assign(schemas, {
     serverNow: nullable({ type: "string", format: "date-time" }),
     timeoutSeconds: { type: "integer", format: "int32", minimum: 1 },
   }),
+  KnowledgeEndCitationItem: objectOf(["type", "referenceId"], {
+    type: { type: "string", description: "引用类型（CHUNK / ENTITY / CLAIM）。 / Citation type (CHUNK / ENTITY / CLAIM)." },
+    referenceId: { type: "integer", format: "int64", description: "对应实体的真实主键 ID。 / Primary key ID of the referenced knowledge entity." },
+    documentId: nullable({ type: "integer", format: "int64", description: "关联文档 ID（仅 CHUNK 类型非空）。 / Associated document ID (non-null for CHUNK citations)." }),
+    knowledgeBaseId: nullable({ type: "integer", format: "int64", description: "关联知识库 ID。 / Associated knowledge base ID." }),
+    versionId: nullable({ type: "integer", format: "int64", description: "关联知识版本 ID。 / Associated knowledge version ID." }),
+  }),
   AiChatEndBriefEvent: discriminatedObject("type", "end", ["executionTimeMillis", "totalUsage", "artifacts", "nonFileArtifacts"], {
     executionTimeMillis: { type: "integer", format: "int64", minimum: 0 }, totalUsage: ref("EventUsage"),
     messageContextUsageRatio: nullable({ type: "number", format: "double" }), contextWindowUsage: nullable(ref("ConversationContextUsage")),
     artifacts: arrayOf(ref("ArtifactInfo")), nonFileArtifacts: arrayOf(ref("WorkspaceNonFileArtifact")),
     conflictPaths: arrayOf({ type: "string" }),
+    knowledgeCitations: nullable(arrayOf(ref("KnowledgeEndCitationItem"))),
+    citationValidationStatus: nullable({ type: "string", description: "知识引用白名单校验状态（PASSED / NORMALIZED / SANITIZED）；未触发时为 null。 / Knowledge citation whitelist validation status (PASSED / NORMALIZED / SANITIZED); null when not triggered." }),
+    invalidCitationCount: nullable({ type: "integer", format: "int32", minimum: 0, description: "本轮检出的非法或幻觉引用数量；未触发时为 null。 / Number of invalid or hallucinated citations detected in this turn; null when not triggered." }),
     createdTime: nullable({ type: "string", format: "date-time" }),
   }),
   UnknownAiChatBriefEvent: objectOf(["type", "rawJson"], {
@@ -877,16 +893,10 @@ const extensionContent = {
     schedules: arrayOf(ref("ConversationScheduleExtensionItem")),
     hasNext: { type: "boolean" },
   }),
-  SubchunkMatch: objectOf(["id", "score", "type"], {
-    id: { type: "integer", format: "int64" }, score: { type: "number", format: "double" },
-    type: stringEnum("KEYWORD", "TRANSLATION", "QUESTION", "CUSTOM"),
-  }),
-  ChunkKnowledgeCitation: discriminatedObject("type", "CHUNK", ["chunkId", "fromSubchunk", "matchedSubchunks", "score", "source"], {
-    chunkId: { type: "integer", format: "int64" }, fromSubchunk: { type: "boolean" },
-    mainChunkScore: nullable({ type: "number", format: "double" }),
-    matchedSubchunks: arrayOf(ref("SubchunkMatch")),
+  ChunkKnowledgeCitation: discriminatedObject("type", "CHUNK", ["chunkId", "score", "source"], {
+    chunkId: { type: "integer", format: "int64" },
     score: { type: "number", format: "double" },
-    source: stringEnum("VECTOR", "FULLTEXT", "HYBRID", "GRAPH", "TRAJECTORY", "DIRECT"),
+    source: stringEnum("VECTOR", "FULLTEXT", "HYBRID", "GRAPH", "TRAJECTORY", "DIRECT", "MULTI_HOP"),
     referenceId: { type: "integer", format: "int64" },
   }),
   EntityKnowledgeCitation: discriminatedObject("type", "ENTITY", ["entityId", "name", "entityType"], {
@@ -985,7 +995,7 @@ const spec = {
   openapi: "3.1.0",
   info: {
     title: "Lingya Agents OpenAPI",
-    version: "1.3.0",
+    version: "1.4.0",
     description: [
       "本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。",
       "This contract describes the public Lingya Agents channel API for trusted servers. Requests use OPENAPI-HMAC-SHA256-V1 or short-lived channel tokens, and Studio administration endpoints are excluded. The online reference only displays requests and never collects or stores a secret in the browser.",
@@ -1011,8 +1021,8 @@ const spec = {
       "可信服务端可使用仓库中的 [`scripts/sign-request.mjs`](https://github.com/lingya-ai/lingya-agents-openapi/blob/main/scripts/sign-request.mjs) 生成请求头或 cURL header 片段。该工具只读取环境变量 `OPENAPI_AK` 和 `OPENAPI_SK`，不会发送请求，也不会输出 secret。",
       "Trusted servers can use [`scripts/sign-request.mjs`](https://github.com/lingya-ai/lingya-agents-openapi/blob/main/scripts/sign-request.mjs) from this repository to generate headers or cURL header fragments. It reads `OPENAPI_AK` and `OPENAPI_SK` from the environment, sends no requests, and never prints the secret.",
       "## 公共错误 / Common errors",
-      "`401` 签名、时间戳或 nonce 无效；`403` 资源不属于当前渠道用户；`413` 请求体过大；`422` 参数校验失败；`429` 请求过于频繁；`500` 服务内部错误；`503` 依赖或执行服务暂不可用。",
-      "`401` invalid signature, timestamp, or nonce; `403` resource not owned by the current channel user; `413` request body too large; `422` validation failed; `429` rate limited; `500` internal error; `503` dependency or execution service unavailable.",
+      "`401` 签名、时间戳或 nonce 无效；`403` 资源不属于当前渠道用户；`409` 会话状态冲突（如等待计划审批或用户问答期间提交消息/插队，或资源修订冲突）；`413` 请求体过大；`422` 参数校验失败；`429` 请求过于频繁；`500` 服务内部错误；`503` 依赖或执行服务暂不可用。",
+      "`401` invalid signature, timestamp, or nonce; `403` resource not owned by the current channel user; `409` conversation state conflict (such as submitting or steering a message while awaiting plan approval or user input, or a revision conflict); `413` request body too large; `422` validation failed; `429` rate limited; `500` internal error; `503` dependency or execution service unavailable.",
     ].join("\n\n"),
     license: { name: "MIT", identifier: "MIT" },
   },
@@ -1129,7 +1139,7 @@ add("delete", "/conversations/{conversationId}", "deleteConversation", "Conversa
 add("get", "/conversations/{conversationId}/sql-query-results/{resultId}", "getSqlQueryResult", "SQL", "200", "SqlQueryResultPage", { parameters: [pathParam("conversationId"), pathParam("resultId"), queryParam("current", { type: "integer", minimum: 0, default: 0 }), queryParam("size", { type: "integer", minimum: 1, maximum: 1000, default: 100 })] });
 add("get", "/conversations/{conversationId}/sql-query-results/{resultId}/chart-data", "getSqlQueryChartData", "SQL", "200", "SqlChartDataset", { parameters: [pathParam("conversationId"), pathParam("resultId")] });
 add("get", "/conversations/{conversationId}/sql-query-results/{resultId}/export", "exportSqlQueryResult", "SQL", "200", null, { parameters: [pathParam("conversationId"), pathParam("resultId"), queryParam("format", { type: "string", enum: ["CSV", "XLSX"] }, true), headerParam("Accept", "Requested export media type.")], binary: true });
-add("get", "/conversations/{conversationId}/messages", "listConversationMessages", "Messages", "200", "ConversationMessagePage", { parameters: [pathParam("conversationId"), ...pageParams] });
+add("get", "/conversations/{conversationId}/messages", "listConversationMessages", "Messages", "200", "ConversationMessagePage", { parameters: [pathParam("conversationId"), ...pageParams, queryParam("hideInlinedSteering", { type: "boolean", default: false })] });
 add("get", "/conversations/{conversationId}/messages/{messageId}", "getConversationMessage", "Messages", "200", "ConversationMessage", { parameters: [pathParam("conversationId"), pathParam("messageId")] });
 add("get", "/conversations/{conversationId}/async-tasks", "listConversationAsyncTasks", "Messages", "200", "AsyncTaskPage", { parameters: [pathParam("conversationId"), ...pageParams, queryParam("status", { type: "array", items: { type: "string" } })] });
 add("get", "/conversations/{conversationId}/async-tasks/sync", "syncConversationAsyncTasks", "Messages", "200", "AgentAsyncTaskSync", { parameters: [pathParam("conversationId"), queryParam("afterMessageId", { type: "string", maxLength: 64 }), queryParam("size", { type: "integer", minimum: 1, maximum: 50, default: 50 })] });
@@ -1292,6 +1302,7 @@ const parameterDescriptions = {
   contentMd5: "文件内容 MD5。 / MD5 digest of the file content.",
   prefix: "工作区相对路径前缀。 / Workspace-relative path prefix.",
   path: "工作区相对文件路径。 / Workspace-relative file path.",
+  hideInlinedSteering: "是否隐藏已由插队事件内联承载的插队消息；默认 false。 / Whether to hide steering messages already inlined into parent turn events; defaults to false.",
   "X-Request-ID": "可选诊断请求 ID，便于关联客户端与服务端日志。 / Optional diagnostic request ID used to correlate client and server logs.",
 };
 
@@ -1307,6 +1318,13 @@ const fieldLabels = {
   url: "预签名 URL / presigned URL", support: "当前存储是否支持该操作 / whether the storage supports this operation",
   sizeBytes: "实际文件大小（字节） / actual file size in bytes", uploadMethod: "客户端上传方式 / upload method",
   formFields: "表单上传字段 / form fields", maximumBytes: "受限上传允许的最大字节数 / maximum bytes for bounded upload",
+  providerConfirmedInputTokens: "供应商最近一次真实计费回报确认的纯输入 Token 数 / provider-confirmed input tokens from the latest billing anchor",
+  knowledgeCitations: "回合终态权威知识引用白名单 / authoritative knowledge citation whitelist emitted at turn end",
+  citationValidationStatus: "知识引用白名单校验状态 / knowledge citation whitelist validation status",
+  invalidCitationCount: "本轮检出的非法或幻觉引用数量 / invalid or hallucinated citation count",
+  documentId: "关联文档 ID / associated document ID",
+  knowledgeBaseId: "关联知识库 ID / associated knowledge base ID",
+  versionId: "关联知识版本 ID / associated knowledge version ID",
 };
 
 const exampleValues = {
@@ -1335,6 +1353,7 @@ const parameterExamples = {
   fileId: 1001, referenceId: 1001, citationType: "KNOWLEDGE_BASE", current: 0, size: 30, orderBy: ["lastUpdateTime"],
   orderDirection: "DESC", orderNullHandling: "NATIVE", keyword: "quarterly", status: "COMPLETED", force: true, format: "CSV",
   Accept: "text/csv", contentMd5: "1B2M2Y8AsgTpgAmY7PhCfg==", prefix: "reports/", path: "reports/quarterly-report.pdf",
+  hideInlinedSteering: false,
   "X-Request-ID": "request-demo-001",
 };
 

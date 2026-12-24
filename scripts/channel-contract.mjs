@@ -89,6 +89,10 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
       terminalReason: nullable(str), heartbeatTime: nullable(date),
     }),
     AgentQueueActionInput: object({ action: enumeration("STEER") }),
+    AgentMessagePlacementIntent: {
+      ...enumeration("QUEUE", "STEER"),
+      description: "提交消息时请求的投递位置意图：QUEUE 按普通顺序排队，STEER 在存在活动回合时尽量插入当前执行。 / Requested message delivery placement intent: QUEUE queues sequentially; STEER attempts to steer an active turn.",
+    },
     WorkspaceFileVersion: object({
       fileId: nullable(long), workspaceVersionId: str, versionNumber: nullable(long),
       changeType: enumeration("CREATE", "UPDATE", "DELETE", "REACTIVATE"),
@@ -156,6 +160,7 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     imageEditIntents: { type: ["array", "null"], maxItems: 16, items: ref("ImageEditIntentInput"), description: "结构化图片编辑意图列表（最多 16 条）。 / Structured image-edit intents (at most 16 items)." },
     clientTools: { type: ["array", "null"], maxItems: 20, items: ref("ClientToolDefinitionInput"), description: "本回合可用的客户端工具定义；仅当前请求生效，不跨回合持久保存，且在计划模式/目标模式/插队模式下受限。 / Client-side tool definitions available for this turn only; not persisted across turns and restricted in plan, goal, and steer modes." },
     clientContext: { oneOf: [ref("ClientContextInput"), { type: "null" }], description: "宿主当前状态快照（如表单值与修订号），每回合动态注入模型消息而不写入系统提示词。 / Current host state snapshot (such as form values and revision) injected dynamically per turn without mutating the system prompt." },
+    placement: { oneOf: [ref("AgentMessagePlacementIntent"), { type: "null" }], description: "提交消息时请求的投递位置意图（QUEUE 或 STEER）；缺省按 QUEUE 排队，服务端可能按活动回合与模式限制降级为排队。 / Requested message placement intent (QUEUE or STEER); defaults to QUEUE and may fall back to queueing depending on turn state and mode restrictions." },
   });
   Object.assign(schemas.AgentsConfig.properties, {
     conversationSchedule: nullable(ref("ConversationScheduleConfig")),
@@ -254,7 +259,7 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     queryParam("currentConversationId", str), queryParam("query", str),
     queryParam("limit", { ...int, minimum: 1, maximum: 50, default: 20 })] });
   add("get", "/conversations/{conversationId}/execution", "getConversationExecution", "Conversations", "200", "ConversationExecutionState", { parameters: conversation });
-  add("get", "/conversations/{conversationId}/collaboration/children/{childConversationId}", "getCollaborationChildConversation", "Messages", "200", "CollaborationChildConversation", { parameters: [...conversation, pathParam("childConversationId"), ...listParams] });
+  add("get", "/conversations/{conversationId}/collaboration/children/{childConversationId}", "getCollaborationChildConversation", "Messages", "200", "CollaborationChildConversation", { parameters: [...conversation, pathParam("childConversationId"), ...listParams, queryParam("hideInlinedSteering", { ...bool, default: false })] });
   add("post", "/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch", "getCollaborationChildEventsBatch", "Messages", "201", "AiChatEventsBatch", { parameters: [...conversation, pathParam("childConversationId")], body: "AiChatEventsBatchInput" });
   add("get", "/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync", "syncCollaborationChildMessages", "Messages", "200", "ConversationMessageSync", { parameters: [...conversation, pathParam("childConversationId"),
     queryParam("afterMessageId", { ...str, minLength: 1, maxLength: 64 }), queryParam("size", { ...int, minimum: 1, maximum: 50, default: 50 })] });
@@ -302,6 +307,13 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     const method = action === "edit" ? "patch" : "post";
     const path = `${prefix}/conversations/{conversationId}/goal${action === "edit" ? "" : `/${action}`}`;
     for (const status of ["409", "410"]) spec.paths[path][method].responses[status] = { $ref: "#/components/responses/Error" };
+  }
+  for (const [path, method] of [
+    [prefix, "post"],
+    [`${prefix}/conversations/{conversationId}`, "post"],
+    [`${prefix}/conversations/{conversationId}/messages/{messageId}/queue`, "patch"],
+  ]) {
+    spec.paths[path][method].responses["409"] = { $ref: "#/components/responses/Error" };
   }
   spec.info.description += "\n\n短期令牌 / Short-lived tokens: " + tokenUsage + " POST /chat/presign uses an empty AK/SK-signed request. Keep OPENAPI_SK on a trusted server.\n\nWebSocket: GET /chat/conversations/{conversationId}/stream/ws?messageId=... upgrades the connection; the full prefix is /api/agents/channel/openapi/v1/{channelId}. Authenticate with HMAC, X-OpenAPI-Token, or the xlt-openapi-token.<token> WebSocket subprotocol. A fresh token is required for every new connection; expiry limits connection authentication, not the lifetime of an established stream. Internal chat-client-request and chat-client-response events are excluded from the public protocol.";
   guides.updateConversationTitle.effect = { zh: "同步更新标题并返回权威会话元数据。", en: "Update the title and return authoritative conversation metadata." };

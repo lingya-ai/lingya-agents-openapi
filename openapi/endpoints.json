@@ -1169,6 +1169,17 @@
           "type": "string"
         },
         "boundFrom": null
+      },
+      {
+        "name": "hideInlinedSteering",
+        "in": "query",
+        "required": false,
+        "description": "是否隐藏已由插队事件内联承载的插队消息；默认 false。 / Whether to hide steering messages already inlined into parent turn events; defaults to false.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        },
+        "boundFrom": null
       }
     ],
     "requestBodySchema": null,
@@ -3971,6 +3982,17 @@
         "schema": {
           "type": "string",
           "description": "字段 contentMd5 / content md5 field。"
+        },
+        "boundFrom": null
+      },
+      {
+        "name": "hideInlinedSteering",
+        "in": "query",
+        "required": false,
+        "description": "是否隐藏已由插队事件内联承载的插队消息；默认 false。 / Whether to hide steering messages already inlined into parent turn events; defaults to false.",
+        "schema": {
+          "type": "boolean",
+          "default": false
         },
         "boundFrom": null
       }

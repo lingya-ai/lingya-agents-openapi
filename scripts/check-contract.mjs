@@ -18,7 +18,7 @@ const operations = Object.entries(yaml.paths).flatMap(([path, item]) =>
     .map(([method, operation]) => ({ path, method, operation })),
 );
 
-if (yaml.info.version !== "1.3.0") throw new Error(`Expected contract version 1.3.0, found ${yaml.info.version}`);
+if (yaml.info.version !== "1.4.0") throw new Error(`Expected contract version 1.4.0, found ${yaml.info.version}`);
 if (operations.length !== 81) throw new Error(`Expected 81 operations, found ${operations.length}`);
 if (yaml.tags.length !== 10) throw new Error(`Expected 10 business groups, found ${yaml.tags.length}`);
 const ids = operations.map(({ operation }) => operation.operationId);
@@ -28,8 +28,20 @@ if (operations.some(({ path }) => path.includes("/shares"))) throw new Error("Op
 for (const type of ["chat-client-request", "chat-client-response"]) {
   if (schema.AiChatBriefEvent.discriminator.mapping[type]) throw new Error(`Internal event exposed: ${type}`);
 }
-for (const name of ["planMode", "goalMode", "imageEditIntents", "clientTools", "clientContext"]) {
+for (const name of ["planMode", "goalMode", "imageEditIntents", "clientTools", "clientContext", "placement"]) {
   if (!schema.AiChatInput.properties[name]) throw new Error(`Missing chat mode: ${name}`);
+}
+if (!schema.ConversationContextUsage.properties.providerConfirmedInputTokens) {
+  throw new Error("Missing ConversationContextUsage.providerConfirmedInputTokens");
+}
+for (const name of ["knowledgeCitations", "citationValidationStatus", "invalidCitationCount"]) {
+  if (!schema.AiChatEndBriefEvent.properties[name]) throw new Error(`Missing AiChatEndBriefEvent.${name}`);
+}
+if (!schema.ChunkKnowledgeCitation.properties.source.enum.includes("MULTI_HOP")) {
+  throw new Error("ChunkKnowledgeCitation.source must include MULTI_HOP");
+}
+for (const removed of ["fromSubchunk", "matchedSubchunks", "mainChunkScore"]) {
+  if (schema.ChunkKnowledgeCitation.properties[removed]) throw new Error(`Obsolete ChunkKnowledgeCitation.${removed} must be removed`);
 }
 for (const type of ["tool-execution-awaiting-client-action", "user-steer"]) {
   if (!schema.AiChatBriefEvent.discriminator.mapping[type]) {

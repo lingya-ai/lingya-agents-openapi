@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lingya Agents OpenAPI
-  version: 1.3.0
+  version: 1.4.0
   description: |-
     本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。
 
@@ -62,9 +62,9 @@ info:
 
     ## 公共错误 / Common errors
 
-    `401` 签名、时间戳或 nonce 无效；`403` 资源不属于当前渠道用户；`413` 请求体过大；`422` 参数校验失败；`429` 请求过于频繁；`500` 服务内部错误；`503` 依赖或执行服务暂不可用。
+    `401` 签名、时间戳或 nonce 无效；`403` 资源不属于当前渠道用户；`409` 会话状态冲突（如等待计划审批或用户问答期间提交消息/插队，或资源修订冲突）；`413` 请求体过大；`422` 参数校验失败；`429` 请求过于频繁；`500` 服务内部错误；`503` 依赖或执行服务暂不可用。
 
-    `401` invalid signature, timestamp, or nonce; `403` resource not owned by the current channel user; `413` request body too large; `422` validation failed; `429` rate limited; `500` internal error; `503` dependency or execution service unavailable.
+    `401` invalid signature, timestamp, or nonce; `403` resource not owned by the current channel user; `409` conversation state conflict (such as submitting or steering a message while awaiting plan approval or user input, or a revision conflict); `413` request body too large; `422` validation failed; `429` rate limited; `500` internal error; `503` dependency or execution service unavailable.
 
     短期令牌 / Short-lived tokens: 十分钟内有效的一次性渠道令牌，绑定签发时的渠道和用户身份。截止 expiresAt 前仅能认证一个新请求；认证成功即消费，业务失败不退还。每次新请求、重试或 SSE/WebSocket 重连都必须重新签发，不得缓存复用。使用 X-OpenAPI-Token，与所有 HMAC 鉴权头互斥，不能用于 presign。 / A single-use channel token valid for ten minutes, bound to the issuing channel and user. It authenticates only one new request before expiresAt and is consumed on successful authentication even if the business operation fails. Obtain a fresh token for every new request, retry, or SSE/WebSocket reconnection; never cache or reuse it. Send X-OpenAPI-Token without any HMAC authentication headers; tokens cannot call presign. POST /chat/presign uses an empty AK/SK-signed request. Keep OPENAPI_SK on a trusted server.
 
@@ -436,6 +436,8 @@ paths:
           $ref: "#/components/responses/Error"
         "403":
           $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
         "413":
           $ref: "#/components/responses/Error"
         "422":
@@ -503,6 +505,7 @@ paths:
                 summary: Expense claim draft
                 state:
                   amount: 500
+              placement: QUEUE
         description: 创建会话并提交消息 / Create a conversation and submit a message 的 JSON 请求参数。 / JSON request parameters for createChat.
       description: |-
         ### 使用场景
@@ -619,7 +622,8 @@ paths:
                 "state": {
                   "amount": 500
                 }
-              }
+              },
+              "placement": "QUEUE"
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -702,7 +706,8 @@ paths:
                 "state": {
                   "amount": 500
                 }
-              }
+              },
+              "placement": "QUEUE"
             }
             JSON
             )
@@ -757,6 +762,8 @@ paths:
         "401":
           $ref: "#/components/responses/Error"
         "403":
+          $ref: "#/components/responses/Error"
+        "409":
           $ref: "#/components/responses/Error"
         "413":
           $ref: "#/components/responses/Error"
@@ -825,6 +832,7 @@ paths:
                 summary: Expense claim draft
                 state:
                   amount: 500
+              placement: QUEUE
         description: 向已有会话提交消息 / Submit a message to an existing conversation 的 JSON 请求参数。 / JSON request parameters for continueChat.
       description: |-
         ### 使用场景
@@ -941,7 +949,8 @@ paths:
                 "state": {
                   "amount": 500
                 }
-              }
+              },
+              "placement": "QUEUE"
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -1024,7 +1033,8 @@ paths:
                 "state": {
                   "amount": 500
                 }
-              }
+              },
+              "placement": "QUEUE"
             }
             JSON
             )
@@ -1804,6 +1814,7 @@ paths:
                 activeUsageRatio: 1
                 requiredUsageRatio: 1
                 calculationSource: example
+                providerConfirmedInputTokens: 0
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -3475,6 +3486,14 @@ paths:
             type: string
           description: 标题或正文检索关键字。 / Title or content search keyword.
           example: quarterly
+        - name: hideInlinedSteering
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: 是否隐藏已由插队事件内联承载的插队消息；默认 false。 / Whether to hide steering messages already inlined into parent turn events; defaults to false.
+          example: false
       responses:
         "200":
           description: 分页查询会话消息 / List conversation messages 的成功响应。 / Successful response for listConversationMessages.
@@ -3598,7 +3617,7 @@ paths:
         - lang: HTTP
           label: Raw HTTP
           source: |-
-            GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/messages?current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly HTTP/1.1
+            GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/messages?current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&hideInlinedSteering=false HTTP/1.1
             Host: lingtong.lingya.tech
             X-OpenAPI-AK: <access-key>
             X-OpenAPI-Timestamp: <unix-seconds>
@@ -3612,7 +3631,7 @@ paths:
             CHANNEL_ID="${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}"
             EXTERNAL_USER_ID="${EXTERNAL_USER_ID:-external-user-demo}"
             RAW_PATH="/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/messages"
-            RAW_QUERY="current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly"
+            RAW_QUERY="current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&hideInlinedSteering=false"
             eval "$(node scripts/sign-request.mjs --method GET --path "$RAW_PATH" --query "$RAW_QUERY" --user "$EXTERNAL_USER_ID" --format shell)"
 
             curl --request GET "${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}" \
@@ -5414,6 +5433,8 @@ paths:
         "401":
           $ref: "#/components/responses/Error"
         "403":
+          $ref: "#/components/responses/Error"
+        "409":
           $ref: "#/components/responses/Error"
         "413":
           $ref: "#/components/responses/Error"
@@ -10974,6 +10995,14 @@ paths:
             description: 字段 contentMd5 / content md5 field。
           description: 标题或正文检索关键字。 / Title or content search keyword.
           example: quarterly
+        - name: hideInlinedSteering
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: 是否隐藏已由插队事件内联承载的插队消息；默认 false。 / Whether to hide steering messages already inlined into parent turn events; defaults to false.
+          example: false
       responses:
         "200":
           description: 读取协作子会话 / Get a collaboration child conversation 的成功响应。 / Successful response for getCollaborationChildConversation.
@@ -11110,7 +11139,7 @@ paths:
         - lang: HTTP
           label: Raw HTTP
           source: |-
-            GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId?current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly HTTP/1.1
+            GET /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/conversations/conversation-demo-001/collaboration/children/childConversationId?current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&hideInlinedSteering=false HTTP/1.1
             Host: lingtong.lingya.tech
             X-OpenAPI-AK: <access-key>
             X-OpenAPI-Timestamp: <unix-seconds>
@@ -11124,7 +11153,7 @@ paths:
             CHANNEL_ID="${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}"
             EXTERNAL_USER_ID="${EXTERNAL_USER_ID:-external-user-demo}"
             RAW_PATH="/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/conversations/conversation-demo-001/collaboration/children/childConversationId"
-            RAW_QUERY="current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly"
+            RAW_QUERY="current=0&size=30&orderBy=lastUpdateTime&orderDirection=ASC&orderNullHandling=NATIVE&keyword=quarterly&hideInlinedSteering=false"
             eval "$(node scripts/sign-request.mjs --method GET --path "$RAW_PATH" --query "$RAW_QUERY" --user "$EXTERNAL_USER_ID" --format shell)"
 
             curl --request GET "${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}" \
@@ -12452,6 +12481,11 @@ components:
             - $ref: "#/components/schemas/ClientContextInput"
             - type: "null"
           description: 宿主当前状态快照（如表单值与修订号），每回合动态注入模型消息而不写入系统提示词。 / Current host state snapshot (such as form values and revision) injected dynamically per turn without mutating the system prompt.
+        placement:
+          oneOf:
+            - $ref: "#/components/schemas/AgentMessagePlacementIntent"
+            - type: "null"
+          description: 提交消息时请求的投递位置意图（QUEUE 或 STEER）；缺省按 QUEUE 排队，服务端可能按活动回合与模式限制降级为排队。 / Requested message placement intent (QUEUE or STEER); defaults to QUEUE and may fall back to queueing depending on turn state and mode restrictions.
       description: AiChatInput 的公开协议结构。 / Public contract for ai chat input.
       additionalProperties: false
     AiChatStreamInput:
@@ -12920,6 +12954,14 @@ components:
         calculationSource:
           type: string
           description: 字段 calculationSource / calculation source field。
+        providerConfirmedInputTokens:
+          oneOf:
+            - type: integer
+              format: int64
+              minimum: 0
+              description: 供应商最近一次真实计费回报确认的纯输入 Token 数；无有效锚点时为 null。 / Provider-confirmed input token count from the latest billing anchor; null when unavailable.
+            - type: "null"
+          description: 供应商最近一次真实计费回报确认的纯输入 Token 数 / provider-confirmed input tokens from the latest billing anchor。
       description: ConversationContextUsage 的公开协议结构。 / Public contract for conversation context usage.
     ConversationTitle:
       type: object
@@ -13586,6 +13628,27 @@ components:
           items:
             type: string
           description: 字段 conflictPaths / conflict paths field。
+        knowledgeCitations:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/KnowledgeEndCitationItem"
+            - type: "null"
+          description: 回合终态权威知识引用白名单 / authoritative knowledge citation whitelist emitted at turn end。
+        citationValidationStatus:
+          oneOf:
+            - type: string
+              description: 知识引用白名单校验状态（PASSED / NORMALIZED / SANITIZED）；未触发时为 null。 / Knowledge citation whitelist validation status (PASSED / NORMALIZED / SANITIZED); null when not triggered.
+            - type: "null"
+          description: 知识引用白名单校验状态 / knowledge citation whitelist validation status。
+        invalidCitationCount:
+          oneOf:
+            - type: integer
+              format: int32
+              minimum: 0
+              description: 本轮检出的非法或幻觉引用数量；未触发时为 null。 / Number of invalid or hallucinated citations detected in this turn; null when not triggered.
+            - type: "null"
+          description: 本轮检出的非法或幻觉引用数量 / invalid or hallucinated citation count。
         createdTime:
           oneOf:
             - type: string
@@ -15339,6 +15402,42 @@ components:
           minimum: 1
           description: 字段 timeoutSeconds / timeout seconds field。
       description: AiChatAwaitingClientActionBriefEvent 的公开协议结构。 / Public contract for ai chat awaiting client action brief event.
+    KnowledgeEndCitationItem:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - referenceId
+      properties:
+        type:
+          type: string
+          description: 引用类型（CHUNK / ENTITY / CLAIM）。 / Citation type (CHUNK / ENTITY / CLAIM).
+        referenceId:
+          type: integer
+          format: int64
+          description: 对应实体的真实主键 ID。 / Primary key ID of the referenced knowledge entity.
+        documentId:
+          oneOf:
+            - type: integer
+              format: int64
+              description: 关联文档 ID（仅 CHUNK 类型非空）。 / Associated document ID (non-null for CHUNK citations).
+            - type: "null"
+          description: 关联文档 ID / associated document ID。
+        knowledgeBaseId:
+          oneOf:
+            - type: integer
+              format: int64
+              description: 关联知识库 ID。 / Associated knowledge base ID.
+            - type: "null"
+          description: 关联知识库 ID / associated knowledge base ID。
+        versionId:
+          oneOf:
+            - type: integer
+              format: int64
+              description: 关联知识版本 ID。 / Associated knowledge version ID.
+            - type: "null"
+          description: 关联知识版本 ID / associated knowledge version ID。
+      description: KnowledgeEndCitationItem 的公开协议结构。 / Public contract for knowledge end citation item.
     UnknownAiChatBriefEvent:
       type: object
       additionalProperties: false
@@ -15993,39 +16092,12 @@ components:
           type: boolean
           description: 字段 hasNext / has next field。
       description: ConversationScheduleExtensionContent 的公开协议结构。 / Public contract for conversation schedule extension content.
-    SubchunkMatch:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - score
-        - type
-      properties:
-        id:
-          type: integer
-          format: int64
-          description: 字段 id / id field。
-        score:
-          type: number
-          format: double
-          description: 字段 score / score field。
-        type:
-          type: string
-          enum:
-            - KEYWORD
-            - TRANSLATION
-            - QUESTION
-            - CUSTOM
-          description: 类型判别值 / type discriminator。
-      description: SubchunkMatch 的公开协议结构。 / Public contract for subchunk match.
     ChunkKnowledgeCitation:
       type: object
       additionalProperties: false
       required:
         - type
         - chunkId
-        - fromSubchunk
-        - matchedSubchunks
         - score
         - source
       properties:
@@ -16037,20 +16109,6 @@ components:
           type: integer
           format: int64
           description: 字段 chunkId / chunk id field。
-        fromSubchunk:
-          type: boolean
-          description: 字段 fromSubchunk / from subchunk field。
-        mainChunkScore:
-          oneOf:
-            - type: number
-              format: double
-            - type: "null"
-          description: 字段 mainChunkScore / main chunk score field。
-        matchedSubchunks:
-          type: array
-          items:
-            $ref: "#/components/schemas/SubchunkMatch"
-          description: 字段 matchedSubchunks / matched subchunks field。
         score:
           type: number
           format: double
@@ -16064,6 +16122,7 @@ components:
             - GRAPH
             - TRAJECTORY
             - DIRECT
+            - MULTI_HOP
           description: 字段 source / source field。
         referenceId:
           type: integer
@@ -17510,6 +17569,12 @@ components:
         - action
       description: AgentQueueActionInput 的公开协议结构。 / Public contract for agent queue action input.
       additionalProperties: false
+    AgentMessagePlacementIntent:
+      type: string
+      enum:
+        - QUEUE
+        - STEER
+      description: "提交消息时请求的投递位置意图：QUEUE 按普通顺序排队，STEER 在存在活动回合时尽量插入当前执行。 / Requested message delivery placement intent: QUEUE queues sequentially; STEER attempts to steer an active turn."
     WorkspaceFileVersion:
       type: object
       properties:
