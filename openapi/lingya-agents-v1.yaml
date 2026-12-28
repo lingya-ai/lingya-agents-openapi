@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lingya Agents OpenAPI
-  version: 1.4.0
+  version: 1.5.0
   description: |-
     本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。
 
@@ -11924,13 +11924,23 @@ paths:
                 summary: Expense claim draft
                 state:
                   amount: 500
+              updatedTools:
+                - name: form_patch_fields
+                  description: Apply RFC 6902 JSON Patch operations to the host form.
+                  inputSchema:
+                    type: object
+                    properties:
+                      amount:
+                        type: number
+                  readOnly: false
+                  timeoutSeconds: 60
         description: 提交客户端工具执行结果 / Submit client-tool execution result 的 JSON 请求参数。 / JSON request parameters for submitClientToolResult.
       description: |-
         ### 使用场景
-        将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。
+        将本地执行结果（及可选 updatedContext、updatedTools）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。
 
         ### Use case
-        Return the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.
+        Return the local client-tool execution result (and optional updatedContext and updatedTools) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.
 
         ### 前置条件
         有效渠道身份；会话资源必须属于当前用户。
@@ -11939,10 +11949,10 @@ paths:
         Valid channel identity; conversation resources must belong to the current user.
 
         ### 行为与副作用
-        将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。
+        将本地执行结果（及可选 updatedContext、updatedTools）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。
 
         ### Behavior and side effects
-        Return the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.
+        Return the local client-tool execution result (and optional updatedContext and updatedTools) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false.
 
         ### 后续调用
         根据返回的权威状态更新客户端。
@@ -11987,7 +11997,23 @@ paths:
                 "state": {
                   "amount": 500
                 }
-              }
+              },
+              "updatedTools": [
+                {
+                  "name": "form_patch_fields",
+                  "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "readOnly": false,
+                  "timeoutSeconds": 60
+                }
+              ]
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -12017,7 +12043,23 @@ paths:
                 "state": {
                   "amount": 500
                 }
-              }
+              },
+              "updatedTools": [
+                {
+                  "name": "form_patch_fields",
+                  "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+                  "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "readOnly": false,
+                  "timeoutSeconds": 60
+                }
+              ]
             }
             JSON
             )
@@ -18010,6 +18052,14 @@ components:
             - $ref: "#/components/schemas/ClientContextInput"
             - type: "null"
           description: 字段 updatedContext / updated context field。
+        updatedTools:
+          type:
+            - array
+            - "null"
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ClientToolDefinitionInput"
+          description: 可选的更新后客户端工具列表（如页面跳转后新路由挂载的表单工具，最多 20 个，总大小不超过 128 KiB），供同回合后续推理立即可用。 / Optional updated client-tool definitions (such as form tools mounted on a navigated route, at most 20 items and 128 KiB serialized) immediately available to subsequent reasoning in the same turn.
       required:
         - callId
         - conversationId

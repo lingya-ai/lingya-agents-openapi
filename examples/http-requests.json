@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "baseUrl": "https://lingtong.lingya.tech",
   "warning": "Use credentials only on a trusted server. Never expose OPENAPI_SK in a browser or untrusted client.",
   "operations": [
@@ -3862,10 +3862,26 @@
             "state": {
               "amount": 500
             }
-          }
+          },
+          "updatedTools": [
+            {
+              "name": "form_patch_fields",
+              "description": "Apply RFC 6902 JSON Patch operations to the host form.",
+              "inputSchema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  }
+                }
+              },
+              "readOnly": false,
+              "timeoutSeconds": 60
+            }
+          ]
         },
-        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/result HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}",
-        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/result\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  }\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
+        "rawHttp": "POST /api/agents/channel/openapi/v1/11111111-2222-4333-8444-555555555555/chat/client-tool/result HTTP/1.1\nHost: lingtong.lingya.tech\nX-OpenAPI-AK: <access-key>\nX-OpenAPI-Timestamp: <unix-seconds>\nX-OpenAPI-Nonce: <base64url-nonce>\nX-OpenAPI-User: <base64url-external-user>\nX-OpenAPI-Signature: <lowercase-hex-signature>\nContent-Type: application/json\n\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  },\n  \"updatedTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ]\n}",
+        "curl": "BASE_URL=\"${BASE_URL:-https://lingtong.lingya.tech}\"\nCHANNEL_ID=\"${CHANNEL_ID:-11111111-2222-4333-8444-555555555555}\"\nEXTERNAL_USER_ID=\"${EXTERNAL_USER_ID:-external-user-demo}\"\nRAW_PATH=\"/api/agents/channel/openapi/v1/$CHANNEL_ID/chat/client-tool/result\"\nRAW_QUERY=\"\"\nBODY=$(cat <<'JSON'\n{\n  \"callId\": \"call-demo-001\",\n  \"conversationId\": \"conversation-demo-001\",\n  \"messageId\": \"message-demo-001\",\n  \"status\": \"SUCCESS\",\n  \"output\": {\n    \"applied\": [\n      \"/amount\"\n    ],\n    \"currentRevision\": \"v2\"\n  },\n  \"errorMessage\": null,\n  \"updatedContext\": {\n    \"type\": \"form\",\n    \"revision\": \"v1\",\n    \"summary\": \"Expense claim draft\",\n    \"state\": {\n      \"amount\": 500\n    }\n  },\n  \"updatedTools\": [\n    {\n      \"name\": \"form_patch_fields\",\n      \"description\": \"Apply RFC 6902 JSON Patch operations to the host form.\",\n      \"inputSchema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"amount\": {\n            \"type\": \"number\"\n          }\n        }\n      },\n      \"readOnly\": false,\n      \"timeoutSeconds\": 60\n    }\n  ]\n}\nJSON\n)\neval \"$(node scripts/sign-request.mjs --method POST --path \"$RAW_PATH\" --query \"$RAW_QUERY\" --user \"$EXTERNAL_USER_ID\" --content-type application/json --body \"$BODY\" --format shell)\"\n\ncurl --request POST \"${BASE_URL}${RAW_PATH}${RAW_QUERY:+?${RAW_QUERY}}\" \\\n  -H \"X-OpenAPI-AK: ${X_OPENAPI_AK}\" \\\n  -H \"X-OpenAPI-Timestamp: ${X_OPENAPI_TIMESTAMP}\" \\\n  -H \"X-OpenAPI-Nonce: ${X_OPENAPI_NONCE}\" \\\n  -H \"X-OpenAPI-User: ${X_OPENAPI_USER}\" \\\n  -H \"X-OpenAPI-Signature: ${X_OPENAPI_SIGNATURE}\" \\\n  -H \"Content-Type: application/json\" \\\n  --data-binary \"$BODY\""
       },
       "response": {
         "status": "200",

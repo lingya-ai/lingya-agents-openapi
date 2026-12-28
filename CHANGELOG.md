@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 - 2026-12-29
+
+- Add optional `updatedTools` (`ClientToolDefinitionInput[] | null`, up to 20 items) to `ClientToolResultInput` on `submitClientToolResult` (`POST /client-tool/result`) so host applications can refresh available client-side tools mid-turn after navigation.
+
 ## 1.4.0 - 2026-12-24
 
 - Align `ChunkKnowledgeCitation` with the rebuilt knowledge retrieval DTO: remove obsolete `fromSubchunk`, `matchedSubchunks`, `mainChunkScore`, and `SubchunkMatch`, and add `MULTI_HOP` to `ChunkKnowledgeCitation.source`.

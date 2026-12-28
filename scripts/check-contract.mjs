@@ -18,7 +18,7 @@ const operations = Object.entries(yaml.paths).flatMap(([path, item]) =>
     .map(([method, operation]) => ({ path, method, operation })),
 );
 
-if (yaml.info.version !== "1.4.0") throw new Error(`Expected contract version 1.4.0, found ${yaml.info.version}`);
+if (yaml.info.version !== "1.5.0") throw new Error(`Expected contract version 1.5.0, found ${yaml.info.version}`);
 if (operations.length !== 81) throw new Error(`Expected 81 operations, found ${operations.length}`);
 if (yaml.tags.length !== 10) throw new Error(`Expected 10 business groups, found ${yaml.tags.length}`);
 const ids = operations.map(({ operation }) => operation.operationId);
@@ -59,6 +59,9 @@ if (!schema.ClientContextInput.required.includes("state")) {
 const submitClientTool = manifest.find(({ operationId }) => operationId === "submitClientToolResult");
 if (submitClientTool?.response.status !== "200" || submitClientTool.response.schema !== "ClientToolResultOutput") {
   throw new Error("submitClientToolResult must return 200 ClientToolResultOutput");
+}
+if (!schema.ClientToolResultInput.properties.updatedTools) {
+  throw new Error("Missing ClientToolResultInput.updatedTools");
 }
 if (!schema.UpdateConversationGroupInput.required.includes("groupId")) throw new Error("Ungrouping requires an explicitly present groupId");
 if (!schema.ConversationUserMessage.properties.metadata || schema.ConversationUserMessage.properties.metadataRawJson) throw new Error("Message metadata must match the backend JSON object");

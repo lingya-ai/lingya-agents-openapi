@@ -144,6 +144,7 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
       output: { type: ["object", "null"], additionalProperties: true, example: { applied: ["/amount"], currentRevision: "v2" }, description: "客户端返回的结构化结果对象（序列化后不超过 32 KiB）。 / Structured result object returned by the client (at most 32 KiB serialized)." },
       errorMessage: nullable({ ...str, maxLength: 2000 }),
       updatedContext: nullable(ref("ClientContextInput")),
+      updatedTools: { type: ["array", "null"], maxItems: 20, items: ref("ClientToolDefinitionInput"), description: "可选的更新后客户端工具列表（如页面跳转后新路由挂载的表单工具，最多 20 个，总大小不超过 128 KiB），供同回合后续推理立即可用。 / Optional updated client-tool definitions (such as form tools mounted on a navigated route, at most 20 items and 128 KiB serialized) immediately available to subsequent reasoning in the same turn." },
     }, ["callId", "conversationId", "messageId", "status"]),
     ClientToolResultOutput: object({
       accepted: { ...bool, description: "结果是否被原子接收并唤醒等待线程。 / Whether the result was atomically accepted and resumed execution." },
@@ -297,7 +298,7 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     resumeGoal: ["恢复目标 / Resume goal", "携带目标标识与版本，恢复目标并重新授予自动续跑授权。", "Resume the identified goal at the expected revision and authorize automatic continuation."],
     clearGoal: ["清除目标 / Clear goal", "携带目标标识与版本，清除目标并保留墓碑。", "Clear the identified goal at the expected revision and preserve its tombstone."],
     getClientToolStatus: ["查询客户端工具挂起状态 / Get client-tool call status", "断线重连或页面刷新回放历史事件时，按 callId 确认该客户端工具调用是否仍处于等待状态（pending=true）。", "Verify whether a client-tool call is still pending after reconnecting or replaying history before executing it locally."],
-    submitClientToolResult: ["提交客户端工具执行结果 / Submit client-tool execution result", "将本地执行结果（及可选 updatedContext）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。", "Return the local client-tool execution result (and optional updatedContext) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false."],
+    submitClientToolResult: ["提交客户端工具执行结果 / Submit client-tool execution result", "将本地执行结果（及可选 updatedContext、updatedTools）以 200 OK 回传给服务端唤醒 Agent 推理；重复或超时提交返回 accepted=false。", "Return the local client-tool execution result (and optional updatedContext and updatedTools) with 200 OK to resume Agent execution; duplicate or expired calls return accepted=false."],
   };
   for (const [id, [summary, zh, en]] of Object.entries(descriptions)) {
     summaries[id] = summary;
