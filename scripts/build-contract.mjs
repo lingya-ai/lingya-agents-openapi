@@ -846,15 +846,39 @@ const extensionContent = {
   ChartNumberFormat: objectOf(["type", "decimalPlaces"], {
     type: { type: "string" }, currency: nullable({ type: "string" }), decimalPlaces: { type: "integer", format: "int32" }, valueScale: nullable({ type: "string" }),
   }),
+  ChartBoxplotColumns: objectOf(["minColumn", "q1Column", "medianColumn", "q3Column", "maxColumn"], {
+    minColumn: { type: "string", description: "预聚合箱线图最小值列名。 / Minimum value column name for precomputed boxplots." },
+    q1Column: { type: "string", description: "预聚合箱线图第一四分位数（Q1）列名。 / First quartile (Q1) column name for precomputed boxplots." },
+    medianColumn: { type: "string", description: "预聚合箱线图中位数列名。 / Median column name for precomputed boxplots." },
+    q3Column: { type: "string", description: "预聚合箱线图第三四分位数（Q3）列名。 / Third quartile (Q3) column name for precomputed boxplots." },
+    maxColumn: { type: "string", description: "预聚合箱线图最大值列名。 / Maximum value column name for precomputed boxplots." },
+  }),
   ChartSeries: objectOf(["name", "valueColumn", "renderType", "axis", "numberFormat"], {
-    name: { type: "string" }, valueColumn: { type: "string" }, renderType: stringEnum("BAR", "LINE", "PIE"),
+    name: { type: "string" }, valueColumn: { type: "string" },
+    renderType: stringEnum("BAR", "LINE", "PIE", "AREA", "FUNNEL", "RADAR", "SCATTER", "HEATMAP", "BOXPLOT", "SANKEY"),
     axis: stringEnum("PRIMARY", "SECONDARY"), numberFormat: ref("ChartNumberFormat"), stack: nullable({ type: "string" }),
   }),
-  ChartSpec: objectOf(["version", "type", "title", "categoryColumn", "categoryType", "orientation", "series", "legend", "dataZoom", "nullPolicy"], {
-    version: { type: "integer", format: "int32" }, type: stringEnum("BAR", "LINE", "BAR_LINE", "STACKED_BAR", "PIE"), title: { type: "string" },
-    subtitle: nullable({ type: "string" }), categoryColumn: { type: "string" }, categoryType: stringEnum("CATEGORY", "TIME"),
+  ChartSpec: objectOf(["version", "type", "title", "orientation", "series", "legend", "dataZoom", "nullPolicy"], {
+    version: { type: "integer", format: "int32" },
+    type: stringEnum("BAR", "LINE", "BAR_LINE", "STACKED_BAR", "PIE", "AREA", "FUNNEL", "RADAR", "SCATTER", "HEATMAP", "BOXPLOT", "SANKEY"),
+    title: { type: "string" },
+    subtitle: nullable({ type: "string" }),
+    categoryColumn: { ...nullable({ type: "string" }), description: "类目轴列名；无类目轴的 V2 图表（如散点图、桑基图、热力图）可省略或为 null。 / Category axis column name; omitted or null for V2 charts without a category axis (such as scatter, Sankey, or heatmap)." },
+    categoryType: { ...nullable(stringEnum("CATEGORY", "TIME")), description: "类目轴类型（CATEGORY / TIME）；无类目轴的 V2 图表可省略或为 null。 / Category axis type (CATEGORY / TIME); omitted or null for V2 charts without a category axis." },
     orientation: stringEnum("VERTICAL", "HORIZONTAL"), series: arrayOf(ref("ChartSeries")), legend: { type: "boolean" },
     dataZoom: stringEnum("NONE", "AUTO"), nullPolicy: stringEnum("GAP", "ZERO", "REJECT"),
+    xColumn: { ...nullable({ type: "string" }), description: "散点图或二维图表 X 轴列名（V2）。 / X-axis column name for scatter or 2D charts (V2)." },
+    xAxisType: { ...nullable(stringEnum("VALUE", "TIME")), description: "散点图 X 轴语义类型（VALUE / TIME，V2）。 / Semantic X-axis type for scatter charts (VALUE / TIME, V2)." },
+    xNumberFormat: { ...nullable(ref("ChartNumberFormat")), description: "散点图数值 X 轴格式化配置（V2）。 / Number formatting configuration for numeric X-axis in scatter charts (V2)." },
+    yColumn: { ...nullable({ type: "string" }), description: "二维图表（如热力图）Y 轴列名（V2）。 / Y-axis column name for 2D charts such as heatmaps (V2)." },
+    groupColumn: { ...nullable({ type: "string" }), description: "分组列名（如散点图系列分组，V2）。 / Grouping column name (such as series grouping in scatter charts, V2)." },
+    sizeColumn: { ...nullable({ type: "string" }), description: "气泡图点大小绑定列名（V2）。 / Column name controlling point size in bubble/scatter charts (V2)." },
+    labelColumn: { ...nullable({ type: "string" }), description: "数据点标签列名（V2）。 / Column name providing point labels (V2)." },
+    boxplotMode: { ...nullable(stringEnum("RAW", "PRECOMPUTED")), description: "箱线图数据输入模式（RAW 原始明细 / PRECOMPUTED 预聚合五数，V2）。 / Boxplot data input mode (RAW detail rows or PRECOMPUTED five-number summary, V2)." },
+    boxplotColumns: { ...nullable(ref("ChartBoxplotColumns")), description: "预聚合箱线图五数概括列绑定（V2）。 / Column bindings for precomputed boxplot five-number summaries (V2)." },
+    sourceColumn: { ...nullable({ type: "string" }), description: "桑基图起点节点列名（V2）。 / Source node column name for Sankey diagrams (V2)." },
+    targetColumn: { ...nullable({ type: "string" }), description: "桑基图终点节点列名（V2）。 / Target node column name for Sankey diagrams (V2)." },
+    funnelSort: { ...nullable(stringEnum("NONE", "DESCENDING")), description: "漏斗图阶段排序方式（NONE 保持查询顺序 / DESCENDING 降序，V2）。 / Stage sorting mode for funnel charts (NONE to preserve query order, or DESCENDING, V2)." },
   }),
   ChartQualitySummary: objectOf(["nullValueCount", "nullValueColumns", "zeroFilledValueCount"], {
     nullValueCount: { type: "integer", format: "int64" }, nullValueColumns: arrayOf({ type: "string" }), zeroFilledValueCount: { type: "integer", format: "int64" },
@@ -995,7 +1019,7 @@ const spec = {
   openapi: "3.1.0",
   info: {
     title: "Lingya Agents OpenAPI",
-    version: "1.5.0",
+    version: "1.6.0",
     description: [
       "本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。",
       "This contract describes the public Lingya Agents channel API for trusted servers. Requests use OPENAPI-HMAC-SHA256-V1 or short-lived channel tokens, and Studio administration endpoints are excluded. The online reference only displays requests and never collects or stores a secret in the browser.",

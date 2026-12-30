@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 - 2026-12-30
+
+- Upgrade `SqlChartResultExtensionContent.chart` (`ChartSpec`) and `ChartSeries` to V2 chart specifications:
+  - Add `AREA`, `FUNNEL`, `RADAR`, `SCATTER`, `HEATMAP`, `BOXPLOT`, and `SANKEY` to `ChartSpec.type` and `ChartSeries.renderType`.
+  - Make `ChartSpec.categoryColumn` and `ChartSpec.categoryType` optional and nullable for non-categorical V2 charts.
+  - Add optional nullable V2 fields to `ChartSpec`: `xColumn`, `xAxisType` (`VALUE` | `TIME`), `xNumberFormat`, `yColumn`, `groupColumn`, `sizeColumn`, `labelColumn`, `boxplotMode` (`RAW` | `PRECOMPUTED`), `boxplotColumns` (`ChartBoxplotColumns`), `sourceColumn`, `targetColumn`, and `funnelSort` (`NONE` | `DESCENDING`).
+
 ## 1.5.0 - 2026-12-29
 
 - Add optional `updatedTools` (`ClientToolDefinitionInput[] | null`, up to 20 items) to `ClientToolResultInput` on `submitClientToolResult` (`POST /client-tool/result`) so host applications can refresh available client-side tools mid-turn after navigation.

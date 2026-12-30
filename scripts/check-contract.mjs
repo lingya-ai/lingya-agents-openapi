@@ -18,7 +18,7 @@ const operations = Object.entries(yaml.paths).flatMap(([path, item]) =>
     .map(([method, operation]) => ({ path, method, operation })),
 );
 
-if (yaml.info.version !== "1.5.0") throw new Error(`Expected contract version 1.5.0, found ${yaml.info.version}`);
+if (yaml.info.version !== "1.6.0") throw new Error(`Expected contract version 1.6.0, found ${yaml.info.version}`);
 if (operations.length !== 81) throw new Error(`Expected 81 operations, found ${operations.length}`);
 if (yaml.tags.length !== 10) throw new Error(`Expected 10 business groups, found ${yaml.tags.length}`);
 const ids = operations.map(({ operation }) => operation.operationId);
@@ -62,6 +62,16 @@ if (submitClientTool?.response.status !== "200" || submitClientTool.response.sch
 }
 if (!schema.ClientToolResultInput.properties.updatedTools) {
   throw new Error("Missing ClientToolResultInput.updatedTools");
+}
+for (const chartType of ["AREA", "FUNNEL", "RADAR", "SCATTER", "HEATMAP", "BOXPLOT", "SANKEY"]) {
+  if (!schema.ChartSpec.properties.type.enum.includes(chartType)) throw new Error(`ChartSpec.type must include ${chartType}`);
+  if (!schema.ChartSeries.properties.renderType.enum.includes(chartType)) throw new Error(`ChartSeries.renderType must include ${chartType}`);
+}
+for (const field of ["xColumn", "xAxisType", "xNumberFormat", "yColumn", "groupColumn", "sizeColumn", "labelColumn", "boxplotMode", "boxplotColumns", "sourceColumn", "targetColumn", "funnelSort"]) {
+  if (!schema.ChartSpec.properties[field]) throw new Error(`Missing ChartSpec.${field}`);
+}
+for (const optionalField of ["categoryColumn", "categoryType"]) {
+  if (schema.ChartSpec.required.includes(optionalField)) throw new Error(`ChartSpec.${optionalField} must be optional for V2 charts`);
 }
 if (!schema.UpdateConversationGroupInput.required.includes("groupId")) throw new Error("Ungrouping requires an explicitly present groupId");
 if (!schema.ConversationUserMessage.properties.metadata || schema.ConversationUserMessage.properties.metadataRawJson) throw new Error("Message metadata must match the backend JSON object");

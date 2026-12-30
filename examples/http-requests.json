@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "baseUrl": "https://lingtong.lingya.tech",
   "warning": "Use credentials only on a trusted server. Never expose OPENAPI_SK in a browser or untrusted client.",
   "operations": [
