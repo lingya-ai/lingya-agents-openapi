@@ -350,12 +350,46 @@ const schemas = {
   },
   ConversationShareList: { type: "object", required: ["records"], properties: { records: { type: "array", items: ref("ConversationShare") } } },
   PlanApprovalInput: {
-    type: "object", required: ["conversationId", "messageId", "approved"], properties: { conversationId: { type: "string" }, messageId: { type: "string" }, approved: { type: "boolean" }, feedback: { type: ["string", "null"] } },
+    type: "object", required: ["conversationId", "messageId", "approved"],
+    properties: {
+      conversationId: { type: "string", minLength: 1 },
+      messageId: { type: "string", minLength: 1 },
+      approved: { type: "boolean" },
+      feedback: { type: ["string", "null"], maxLength: 4000, description: "审批附带说明（批准时的微调约束或拒绝时的修改意见，最多 4000 字符）。 / Optional approval feedback (refinements when approving or revision notes when rejecting, up to 4000 characters)." },
+    },
   },
   OperationResult: { type: "object", required: ["success"], properties: { success: { type: "boolean" }, message: { type: ["string", "null"] } }, additionalProperties: true },
   PlanStatus: { type: "object", required: ["pending", "status"], properties: { pending: { type: "boolean" }, status: { type: "string" } } },
-  UserInputStatus: { type: "object", required: ["pending"], properties: { pending: { type: "boolean" }, question: { type: ["string", "null"] }, questionDetails: { type: ["string", "null"] }, options: { type: ["array", "null"], items: ref("AskUserQuestionOption") }, multiple: { type: ["boolean", "null"] } } },
-  UserInputAnswerInput: { type: "object", required: ["conversationId", "messageId", "questionId", "selectedOptions"], properties: { conversationId: { type: "string" }, messageId: { type: "string" }, questionId: { type: "string" }, selectedOptions: { type: "array", items: { type: "string" } }, customInput: { type: ["string", "null"] } } },
+  UserInputStatus: {
+    type: "object", required: ["pending"],
+    properties: {
+      pending: { type: "boolean" },
+      question: { type: ["string", "null"] },
+      questionDetails: { type: ["string", "null"] },
+      options: { type: ["array", "null"], items: ref("AskUserQuestionOption") },
+      multiple: { type: ["boolean", "null"] },
+      questions: {
+        type: ["array", "null"],
+        items: ref("AskUserQuestionItem"),
+        description: "单卡多题完整问题列表（仅 pending=true 时返回）；顶层 question/options/multiple 保持首题兼容投影。 / Full list of questions for multi-question cards (returned when pending=true); top-level question/options/multiple remain a first-question compatibility projection.",
+      },
+    },
+  },
+  UserInputAnswerInput: {
+    type: "object", required: ["conversationId", "messageId", "questionId", "selectedOptions"],
+    properties: {
+      conversationId: { type: "string", minLength: 1 },
+      messageId: { type: "string", minLength: 1 },
+      questionId: { type: "string", minLength: 1 },
+      selectedOptions: { type: "array", items: { type: "string" } },
+      customInput: { type: ["string", "null"] },
+      answers: {
+        type: ["array", "null"],
+        items: ref("AskUserQuestionItemAnswer"),
+        description: "单卡多题场景的逐题回答列表；非空时长度必须与待回答问题数一致，提交逐题回答时 selectedOptions 传空列表。 / Per-question answers for multi-question cards; when non-empty, its length must match the pending questions and selectedOptions should be empty.",
+      },
+    },
+  },
   GeneratePreSignedUrlInput: {
     type: "object",
     required: ["fileName", "module", "contentMd5"],
@@ -692,6 +726,17 @@ Object.assign(schemas, {
     issueCodes: arrayOf({ type: "string" }), recoverable: { type: "boolean" },
   }),
   AskUserQuestionOption: objectOf(["text", "recommended"], { text: { type: "string" }, recommended: { type: "boolean" } }),
+  AskUserQuestionItem: objectOf(["question", "questionDetails", "options", "multiple"], {
+    question: { type: "string", description: "单道问题的简短标题。 / Short title for a single question." },
+    questionDetails: { type: "string", description: "该问题的详细说明（背景、影响与选择依据）。 / Detailed explanation for the question (context, impact, and decision criteria)." },
+    options: { ...arrayOf(ref("AskUserQuestionOption")), description: "供用户选择的候选选项列表。 / Candidate options for the user to choose from." },
+    multiple: { type: "boolean", description: "是否允许选择多个选项；false 表示单选。 / Whether multiple options may be selected; false means single-select." },
+  }),
+  AskUserQuestionItemAnswer: objectOf([], {
+    question: { type: "string", default: "", description: "问题标题快照，便于回显与模型核对。 / Question title snapshot for display and model verification." },
+    selectedOptions: { ...arrayOf({ type: "string" }), description: "用户在该题选择的预设选项；使用自定义输入时为空列表。 / Preset options selected for this question; empty when using custom input." },
+    customInput: { ...nullable({ type: "string" }), description: "用户在该题填写的自定义输入；与 selectedOptions 互斥。 / Custom free-text input for this question; mutually exclusive with selectedOptions." },
+  }),
   NormalizedMaskBox: objectOf(["x", "y", "width", "height"], {
     x: { type: "number", format: "double", minimum: 0, maximum: 1 },
     y: { type: "number", format: "double", minimum: 0, maximum: 1 },
@@ -721,7 +766,11 @@ Object.assign(schemas, {
   }),
   AiChatUserQueryBriefEvent: discriminatedObject("type", "user-query", ["query"], {
     query: { type: "string" }, attachments: nullable(arrayOf(ref("MediaAttachment"))),
+    referenceConversations: { ...nullable(arrayOf(ref("ConversationReference"))), description: "本条用户消息显式引用的历史会话回执列表。 / Historical conversations explicitly referenced by this user message." },
     imageEditIntents: nullable(arrayOf(ref("ImageEditIntent"))),
+    elementAnnotations: { ...nullable(arrayOf(ref("ElementAnnotation"))), description: "本条用户消息关联的界面元素批注列表。 / Structured UI element annotations attached to this user message." },
+    selectedSkills: { ...nullable(arrayOf(ref("SelectedSkillView"))), description: "本条用户消息显式选择的技能公开视图列表。 / Public views of skills explicitly selected for this user message." },
+    turnMode: { ...nullable(ref("UserMessageTurnMode")), description: "本条用户消息的单轮显式模式回执（PLAN / GOAL）；普通消息为 null。 / Explicit single-turn mode receipt (PLAN or GOAL); null for normal messages." },
     executionType: nullable(stringEnum("USER_MESSAGE", "ASYNC_TASK_NOTIFICATION", "SUBAGENT_ASYNC_EXECUTION", "SUBAGENT", "CONTEXT_COMPRESSION", "CONTEXT_INSPECTION", "COLLABORATION_TURN", "COLLABORATION_STEER", "COLLABORATION_NOTIFICATION", "GOAL_CONTINUATION", "SCHEDULE_WAKEUP")),
     createdTime: nullable({ type: "string", format: "date-time" }),
   }),
@@ -730,6 +779,8 @@ Object.assign(schemas, {
     attachments: nullable(arrayOf(ref("MediaAttachment"))),
     referenceConversations: nullable(arrayOf(ref("ConversationReference"))),
     imageEditIntents: nullable(arrayOf(ref("ImageEditIntent"))),
+    elementAnnotations: { ...nullable(arrayOf(ref("ElementAnnotation"))), description: "本条插队用户消息关联的界面元素批注列表。 / Structured UI element annotations attached to this steering message." },
+    selectedSkills: { ...nullable(arrayOf(ref("SelectedSkillView"))), description: "本条插队用户消息显式选择的技能公开视图列表。 / Public views of skills explicitly selected for this steering message." },
     executionType: nullable(stringEnum("USER_MESSAGE", "ASYNC_TASK_NOTIFICATION", "SUBAGENT_ASYNC_EXECUTION", "SUBAGENT", "CONTEXT_COMPRESSION", "CONTEXT_INSPECTION", "COLLABORATION_TURN", "COLLABORATION_STEER", "COLLABORATION_NOTIFICATION", "GOAL_CONTINUATION", "SCHEDULE_WAKEUP")),
     createdTime: nullable({ type: "string", format: "date-time" }),
   }),
@@ -763,6 +814,7 @@ Object.assign(schemas, {
     toolCallId: { type: "string" }, toolName: { type: "string" }, questionId: { type: "string" }, question: { type: "string" },
     options: arrayOf(ref("AskUserQuestionOption")), multiple: { type: "boolean" }, serverNow: nullable({ type: "string", format: "date-time" }),
     timeoutSeconds: { type: "integer", format: "int32", minimum: 1 }, questionDetails: nullable({ type: "string" }),
+    questions: { ...arrayOf(ref("AskUserQuestionItem")), description: "单卡多题完整问题列表；顶层 question/options/multiple 保持首题兼容投影，旧版事件缺少该字段时为空列表。 / Full list of questions for multi-question cards; top-level question/options/multiple keep a first-question compatibility projection, and legacy events default to an empty list." },
   }),
   AiChatAwaitingClientActionBriefEvent: discriminatedObject("type", "tool-execution-awaiting-client-action", ["callId", "toolCallId", "toolName", "arguments", "timeoutSeconds"], {
     callId: { type: "string" }, toolCallId: { type: "string" }, toolName: { type: "string" },
@@ -822,6 +874,7 @@ const extensionContent = {
   }),
   AskUserQuestionExtensionContent: objectOf(["selectedOptions"], {
     selectedOptions: arrayOf({ type: "string" }), customInput: nullable({ type: "string" }),
+    answers: { ...arrayOf(ref("AskUserQuestionItemAnswer")), description: "单卡多题场景的逐题回答明细；旧版记录或整卡全局自由输入时为空列表。 / Per-question answer details for multi-question cards; empty for legacy records or whole-card custom input." },
   }),
   GeneratedImageItemInfo: objectOf(["fileId", "path", "fileName", "mimeType"], {
     fileId: { type: "integer", format: "int64" }, path: { type: "string" }, fileName: { type: "string" }, mimeType: { type: "string" },
@@ -1019,7 +1072,7 @@ const spec = {
   openapi: "3.1.0",
   info: {
     title: "Lingya Agents OpenAPI",
-    version: "1.6.0",
+    version: "1.7.0",
     description: [
       "本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。",
       "This contract describes the public Lingya Agents channel API for trusted servers. Requests use OPENAPI-HMAC-SHA256-V1 or short-lived channel tokens, and Studio administration endpoints are excluded. The online reference only displays requests and never collects or stores a secret in the browser.",
@@ -1362,7 +1415,8 @@ const exampleValues = {
   modelLabel: "Example model", modelName: "example-model", module: "ai-chat-attachments", nonce: "bm9uY2UtZm9yLWRvY3M",
   planMode: false, goalMode: false, password: "123456", path: "reports/quarterly-report.pdf", planId: "plan-demo-001", prefix: "reports/", probeId: "probe-demo-001",
   callId: "call-demo-001", remainingSeconds: 55, timeoutSeconds: 60, accepted: true, pending: true,
-  outcome: "SUCCESS", readOnly: false, errorMessage: null,
+  outcome: "SUCCESS", readOnly: false, errorMessage: null, requiresContinuation: false,
+  sourceMessageId: "message-demo-001", toolId: "tool-call-demo-001", previewFileId: 1001, planFirst: false, source: "BUILTIN",
   publishId: "publish-demo-001", query: "Summarize the quarterly report", question: "Should the plan continue?", questionDetails: "Review the proposed steps.",
   questionId: "question-demo-001", rawJson: "{}", referenceId: 1001, resultId: "sql-result-demo-001", serverName: "lingtong.lingya.tech",
   shareCode: "share-demo-code", shareId: 1001, status: "COMPLETED", summary: "Example summary", title: "Quarterly report summary",

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0 - 2027-01-03
+
+- Support single-card multi-question user input (`AskUserQuestionItem` and `AskUserQuestionItemAnswer`):
+  - Add optional `questions` to `UserInputStatus` and `AiChatAwaitingInputBriefEvent` while keeping top-level `question`, `options`, and `multiple` as the first-question compatibility projection.
+  - Add optional `answers` to `UserInputAnswerInput` and `AskUserQuestionExtensionContent`.
+- Support single-turn skill selection and user-message turn mode receipts (`UserMessageTurnMode`, `SelectedSkillInput`, and `SelectedSkillView`):
+  - Add optional `selectedSkills` (up to 5 items) to `AiChatInput`.
+  - Add `selectedSkills` and `turnMode` (`PLAN` | `GOAL`) to `ConversationUserMessage` and `AiChatUserQueryBriefEvent`, add `referenceConversations` to `AiChatUserQueryBriefEvent`, and add `selectedSkills` to `AiChatUserSteerBriefEvent`.
+- Support plan approval disconnect continuation (`PlanApprovalResumeInput`):
+  - Add `requiresContinuation` and nullable `message` to `PlanApprovalResult`.
+  - Add optional `planApprovalResume` to `AiChatInput` and enforce `maxLength: 4000` on `PlanApprovalInput.feedback`.
+- Support structured UI element annotations (`ElementAnnotation`, `ElementAnnotationFrame`, `ElementAnnotationInstance`, and their `*Input` schemas):
+  - Add optional `elementAnnotations` (up to 10 items) to `AiChatInput` and `elementAnnotations` to `ConversationUserMessage`, `AiChatUserQueryBriefEvent`, and `AiChatUserSteerBriefEvent`.
+
 ## 1.6.0 - 2026-12-30
 
 - Upgrade `SqlChartResultExtensionContent.chart` (`ChartSpec`) and `ChartSeries` to V2 chart specifications:

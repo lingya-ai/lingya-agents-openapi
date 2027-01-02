@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lingya Agents OpenAPI
-  version: 1.6.0
+  version: 1.7.0
   description: |-
     本契约描述灵涯 Agents 面向可信服务端的公开渠道 API，支持 OPENAPI-HMAC-SHA256-V1 签名或短期渠道令牌验证请求，不包含 Studio 管理接口。在线文档只展示请求，不会在浏览器中收集或保存 secret。
 
@@ -506,6 +506,48 @@ paths:
                 state:
                   amount: 500
               placement: QUEUE
+              elementAnnotations:
+                - id: example
+                  file: src/pages/Home.tsx
+                  line: 24
+                  column: 1
+                  componentName: example
+                  callerComponentName: example
+                  targetKind: example
+                  tagName: example
+                  text: example
+                  routePath: example
+                  stack:
+                    - file: src/pages/Home.tsx
+                      line: 24
+                      column: 1
+                      componentName: example
+                      callerComponentName: example
+                      kind: definition
+                      tagName: example
+                  activeFrameIndex: 0
+                  definition:
+                    file: src/pages/Home.tsx
+                    line: 24
+                    column: 1
+                    componentName: example
+                    callerComponentName: example
+                    kind: definition
+                    tagName: example
+                  instance:
+                    domPath: main > section:nth-of-type(1) > button
+                    itemKey: example
+                    occurrenceIndex: 1
+                    occurrenceTotal: 1
+                  note: example
+              selectedSkills:
+                - id: builtin:data-analysis
+              planApprovalResume:
+                sourceMessageId: message-demo-001
+                toolId: tool-call-demo-001
+                previewFileId: 1001
+                approved: true
+                feedback: Approved
         description: 创建会话并提交消息 / Create a conversation and submit a message 的 JSON 请求参数。 / JSON request parameters for createChat.
       description: |-
         ### 使用场景
@@ -623,7 +665,61 @@ paths:
                   "amount": 500
                 }
               },
-              "placement": "QUEUE"
+              "placement": "QUEUE",
+              "elementAnnotations": [
+                {
+                  "id": "example",
+                  "file": "src/pages/Home.tsx",
+                  "line": 24,
+                  "column": 1,
+                  "componentName": "example",
+                  "callerComponentName": "example",
+                  "targetKind": "example",
+                  "tagName": "example",
+                  "text": "example",
+                  "routePath": "example",
+                  "stack": [
+                    {
+                      "file": "src/pages/Home.tsx",
+                      "line": 24,
+                      "column": 1,
+                      "componentName": "example",
+                      "callerComponentName": "example",
+                      "kind": "definition",
+                      "tagName": "example"
+                    }
+                  ],
+                  "activeFrameIndex": 0,
+                  "definition": {
+                    "file": "src/pages/Home.tsx",
+                    "line": 24,
+                    "column": 1,
+                    "componentName": "example",
+                    "callerComponentName": "example",
+                    "kind": "definition",
+                    "tagName": "example"
+                  },
+                  "instance": {
+                    "domPath": "main > section:nth-of-type(1) > button",
+                    "itemKey": "example",
+                    "occurrenceIndex": 1,
+                    "occurrenceTotal": 1
+                  },
+                  "note": "example"
+                }
+              ],
+              "selectedSkills": [
+                {
+                  "id": "builtin:data-analysis"
+                }
+              ],
+              "planApprovalResume": {
+                "sourceMessageId": "message-demo-001",
+                "toolId": "tool-call-demo-001",
+                "previewFileId": 1001,
+                "approved": true,
+                "feedback": "Approved"
+              }
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -707,7 +803,61 @@ paths:
                   "amount": 500
                 }
               },
-              "placement": "QUEUE"
+              "placement": "QUEUE",
+              "elementAnnotations": [
+                {
+                  "id": "example",
+                  "file": "src/pages/Home.tsx",
+                  "line": 24,
+                  "column": 1,
+                  "componentName": "example",
+                  "callerComponentName": "example",
+                  "targetKind": "example",
+                  "tagName": "example",
+                  "text": "example",
+                  "routePath": "example",
+                  "stack": [
+                    {
+                      "file": "src/pages/Home.tsx",
+                      "line": 24,
+                      "column": 1,
+                      "componentName": "example",
+                      "callerComponentName": "example",
+                      "kind": "definition",
+                      "tagName": "example"
+                    }
+                  ],
+                  "activeFrameIndex": 0,
+                  "definition": {
+                    "file": "src/pages/Home.tsx",
+                    "line": 24,
+                    "column": 1,
+                    "componentName": "example",
+                    "callerComponentName": "example",
+                    "kind": "definition",
+                    "tagName": "example"
+                  },
+                  "instance": {
+                    "domPath": "main > section:nth-of-type(1) > button",
+                    "itemKey": "example",
+                    "occurrenceIndex": 1,
+                    "occurrenceTotal": 1
+                  },
+                  "note": "example"
+                }
+              ],
+              "selectedSkills": [
+                {
+                  "id": "builtin:data-analysis"
+                }
+              ],
+              "planApprovalResume": {
+                "sourceMessageId": "message-demo-001",
+                "toolId": "tool-call-demo-001",
+                "previewFileId": 1001,
+                "approved": true,
+                "feedback": "Approved"
+              }
             }
             JSON
             )
@@ -833,6 +983,48 @@ paths:
                 state:
                   amount: 500
               placement: QUEUE
+              elementAnnotations:
+                - id: example
+                  file: src/pages/Home.tsx
+                  line: 24
+                  column: 1
+                  componentName: example
+                  callerComponentName: example
+                  targetKind: example
+                  tagName: example
+                  text: example
+                  routePath: example
+                  stack:
+                    - file: src/pages/Home.tsx
+                      line: 24
+                      column: 1
+                      componentName: example
+                      callerComponentName: example
+                      kind: definition
+                      tagName: example
+                  activeFrameIndex: 0
+                  definition:
+                    file: src/pages/Home.tsx
+                    line: 24
+                    column: 1
+                    componentName: example
+                    callerComponentName: example
+                    kind: definition
+                    tagName: example
+                  instance:
+                    domPath: main > section:nth-of-type(1) > button
+                    itemKey: example
+                    occurrenceIndex: 1
+                    occurrenceTotal: 1
+                  note: example
+              selectedSkills:
+                - id: builtin:data-analysis
+              planApprovalResume:
+                sourceMessageId: message-demo-001
+                toolId: tool-call-demo-001
+                previewFileId: 1001
+                approved: true
+                feedback: Approved
         description: 向已有会话提交消息 / Submit a message to an existing conversation 的 JSON 请求参数。 / JSON request parameters for continueChat.
       description: |-
         ### 使用场景
@@ -950,7 +1142,61 @@ paths:
                   "amount": 500
                 }
               },
-              "placement": "QUEUE"
+              "placement": "QUEUE",
+              "elementAnnotations": [
+                {
+                  "id": "example",
+                  "file": "src/pages/Home.tsx",
+                  "line": 24,
+                  "column": 1,
+                  "componentName": "example",
+                  "callerComponentName": "example",
+                  "targetKind": "example",
+                  "tagName": "example",
+                  "text": "example",
+                  "routePath": "example",
+                  "stack": [
+                    {
+                      "file": "src/pages/Home.tsx",
+                      "line": 24,
+                      "column": 1,
+                      "componentName": "example",
+                      "callerComponentName": "example",
+                      "kind": "definition",
+                      "tagName": "example"
+                    }
+                  ],
+                  "activeFrameIndex": 0,
+                  "definition": {
+                    "file": "src/pages/Home.tsx",
+                    "line": 24,
+                    "column": 1,
+                    "componentName": "example",
+                    "callerComponentName": "example",
+                    "kind": "definition",
+                    "tagName": "example"
+                  },
+                  "instance": {
+                    "domPath": "main > section:nth-of-type(1) > button",
+                    "itemKey": "example",
+                    "occurrenceIndex": 1,
+                    "occurrenceTotal": 1
+                  },
+                  "note": "example"
+                }
+              ],
+              "selectedSkills": [
+                {
+                  "id": "builtin:data-analysis"
+                }
+              ],
+              "planApprovalResume": {
+                "sourceMessageId": "message-demo-001",
+                "toolId": "tool-call-demo-001",
+                "previewFileId": 1001,
+                "approved": true,
+                "feedback": "Approved"
+              }
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -1034,7 +1280,61 @@ paths:
                   "amount": 500
                 }
               },
-              "placement": "QUEUE"
+              "placement": "QUEUE",
+              "elementAnnotations": [
+                {
+                  "id": "example",
+                  "file": "src/pages/Home.tsx",
+                  "line": 24,
+                  "column": 1,
+                  "componentName": "example",
+                  "callerComponentName": "example",
+                  "targetKind": "example",
+                  "tagName": "example",
+                  "text": "example",
+                  "routePath": "example",
+                  "stack": [
+                    {
+                      "file": "src/pages/Home.tsx",
+                      "line": 24,
+                      "column": 1,
+                      "componentName": "example",
+                      "callerComponentName": "example",
+                      "kind": "definition",
+                      "tagName": "example"
+                    }
+                  ],
+                  "activeFrameIndex": 0,
+                  "definition": {
+                    "file": "src/pages/Home.tsx",
+                    "line": 24,
+                    "column": 1,
+                    "componentName": "example",
+                    "callerComponentName": "example",
+                    "kind": "definition",
+                    "tagName": "example"
+                  },
+                  "instance": {
+                    "domPath": "main > section:nth-of-type(1) > button",
+                    "itemKey": "example",
+                    "occurrenceIndex": 1,
+                    "occurrenceTotal": 1
+                  },
+                  "note": "example"
+                }
+              ],
+              "selectedSkills": [
+                {
+                  "id": "builtin:data-analysis"
+                }
+              ],
+              "planApprovalResume": {
+                "sourceMessageId": "message-demo-001",
+                "toolId": "tool-call-demo-001",
+                "previewFileId": 1001,
+                "approved": true,
+                "feedback": "Approved"
+              }
             }
             JSON
             )
@@ -1320,6 +1620,9 @@ paths:
                     fileSize: 0
                     fileName: quarterly-report.pdf
                     mimeType: application/pdf
+                referenceConversations:
+                  - id: example
+                    title: Quarterly report summary
                 imageEditIntents:
                   - sourcePath: example
                     sourceFileId: 1
@@ -1337,6 +1640,46 @@ paths:
                     maskPath: example
                     maskFileName: example
                     maskFileSize: 0
+                elementAnnotations:
+                  - id: example
+                    file: src/pages/Home.tsx
+                    line: 24
+                    column: 1
+                    componentName: example
+                    callerComponentName: example
+                    targetKind: example
+                    tagName: example
+                    text: example
+                    routePath: example
+                    stack:
+                      - file: src/pages/Home.tsx
+                        line: 24
+                        column: 1
+                        componentName: example
+                        callerComponentName: example
+                        kind: definition
+                        tagName: example
+                    activeFrameIndex: 1
+                    definition:
+                      file: src/pages/Home.tsx
+                      line: 24
+                      column: 1
+                      componentName: example
+                      callerComponentName: example
+                      kind: definition
+                      tagName: example
+                    instance:
+                      domPath: main > section:nth-of-type(1) > button
+                      itemKey: example
+                      occurrenceIndex: 1
+                      occurrenceTotal: 1
+                    note: example
+                selectedSkills:
+                  - id: builtin:data-analysis
+                    title: Quarterly report summary
+                    source: BUILTIN
+                    planFirst: false
+                turnMode: PLAN
                 executionType: USER_MESSAGE
                 createdTime: 2026-01-15T08:00:00Z
               x-sse-example: test-vectors/sse-v1.txt
@@ -3538,6 +3881,46 @@ paths:
                           maskPath: example
                           maskFileName: example
                           maskFileSize: 0
+                      elementAnnotations:
+                        - id: example
+                          file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          targetKind: example
+                          tagName: example
+                          text: example
+                          routePath: example
+                          stack:
+                            - file: src/pages/Home.tsx
+                              line: 24
+                              column: 1
+                              componentName: example
+                              callerComponentName: example
+                              kind: definition
+                              tagName: example
+                          activeFrameIndex: 1
+                          definition:
+                            file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            kind: definition
+                            tagName: example
+                          instance:
+                            domPath: main > section:nth-of-type(1) > button
+                            itemKey: example
+                            occurrenceIndex: 1
+                            occurrenceTotal: 1
+                          note: example
+                      selectedSkills:
+                        - id: builtin:data-analysis
+                          title: Quarterly report summary
+                          source: BUILTIN
+                          planFirst: false
+                      turnMode: PLAN
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -3715,6 +4098,46 @@ paths:
                       maskPath: example
                       maskFileName: example
                       maskFileSize: 0
+                  elementAnnotations:
+                    - id: example
+                      file: src/pages/Home.tsx
+                      line: 24
+                      column: 1
+                      componentName: example
+                      callerComponentName: example
+                      targetKind: example
+                      tagName: example
+                      text: example
+                      routePath: example
+                      stack:
+                        - file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          kind: definition
+                          tagName: example
+                      activeFrameIndex: 1
+                      definition:
+                        file: src/pages/Home.tsx
+                        line: 24
+                        column: 1
+                        componentName: example
+                        callerComponentName: example
+                        kind: definition
+                        tagName: example
+                      instance:
+                        domPath: main > section:nth-of-type(1) > button
+                        itemKey: example
+                        occurrenceIndex: 1
+                        occurrenceTotal: 1
+                      note: example
+                  selectedSkills:
+                    - id: builtin:data-analysis
+                      title: Quarterly report summary
+                      source: BUILTIN
+                      planFirst: false
+                  turnMode: PLAN
                   metadata: {}
                 inputTokens: 0
                 outputTokens: 0
@@ -4128,6 +4551,46 @@ paths:
                           maskPath: example
                           maskFileName: example
                           maskFileSize: 0
+                      elementAnnotations:
+                        - id: example
+                          file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          targetKind: example
+                          tagName: example
+                          text: example
+                          routePath: example
+                          stack:
+                            - file: src/pages/Home.tsx
+                              line: 24
+                              column: 1
+                              componentName: example
+                              callerComponentName: example
+                              kind: definition
+                              tagName: example
+                          activeFrameIndex: 1
+                          definition:
+                            file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            kind: definition
+                            tagName: example
+                          instance:
+                            domPath: main > section:nth-of-type(1) > button
+                            itemKey: example
+                            occurrenceIndex: 1
+                            occurrenceTotal: 1
+                          note: example
+                      selectedSkills:
+                        - id: builtin:data-analysis
+                          title: Quarterly report summary
+                          source: BUILTIN
+                          planFirst: false
+                      turnMode: PLAN
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -5231,6 +5694,46 @@ paths:
                       maskPath: example
                       maskFileName: example
                       maskFileSize: 0
+                  elementAnnotations:
+                    - id: example
+                      file: src/pages/Home.tsx
+                      line: 24
+                      column: 1
+                      componentName: example
+                      callerComponentName: example
+                      targetKind: example
+                      tagName: example
+                      text: example
+                      routePath: example
+                      stack:
+                        - file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          kind: definition
+                          tagName: example
+                      activeFrameIndex: 1
+                      definition:
+                        file: src/pages/Home.tsx
+                        line: 24
+                        column: 1
+                        componentName: example
+                        callerComponentName: example
+                        kind: definition
+                        tagName: example
+                      instance:
+                        domPath: main > section:nth-of-type(1) > button
+                        itemKey: example
+                        occurrenceIndex: 1
+                        occurrenceTotal: 1
+                      note: example
+                  selectedSkills:
+                    - id: builtin:data-analysis
+                      title: Quarterly report summary
+                      source: BUILTIN
+                      planFirst: false
+                  turnMode: PLAN
                   metadata: {}
                 inputTokens: 0
                 outputTokens: 0
@@ -5403,6 +5906,46 @@ paths:
                       maskPath: example
                       maskFileName: example
                       maskFileSize: 0
+                  elementAnnotations:
+                    - id: example
+                      file: src/pages/Home.tsx
+                      line: 24
+                      column: 1
+                      componentName: example
+                      callerComponentName: example
+                      targetKind: example
+                      tagName: example
+                      text: example
+                      routePath: example
+                      stack:
+                        - file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          kind: definition
+                          tagName: example
+                      activeFrameIndex: 1
+                      definition:
+                        file: src/pages/Home.tsx
+                        line: 24
+                        column: 1
+                        componentName: example
+                        callerComponentName: example
+                        kind: definition
+                        tagName: example
+                      instance:
+                        domPath: main > section:nth-of-type(1) > button
+                        itemKey: example
+                        occurrenceIndex: 1
+                        occurrenceTotal: 1
+                      note: example
+                  selectedSkills:
+                    - id: builtin:data-analysis
+                      title: Quarterly report summary
+                      source: BUILTIN
+                      planFirst: false
+                  turnMode: PLAN
                   metadata: {}
                 inputTokens: 0
                 outputTokens: 0
@@ -5572,6 +6115,9 @@ paths:
                         fileSize: 0
                         fileName: quarterly-report.pdf
                         mimeType: application/pdf
+                    referenceConversations:
+                      - id: example
+                        title: Quarterly report summary
                     imageEditIntents:
                       - sourcePath: example
                         sourceFileId: 1
@@ -5589,6 +6135,46 @@ paths:
                         maskPath: example
                         maskFileName: example
                         maskFileSize: 0
+                    elementAnnotations:
+                      - id: example
+                        file: src/pages/Home.tsx
+                        line: 24
+                        column: 1
+                        componentName: example
+                        callerComponentName: example
+                        targetKind: example
+                        tagName: example
+                        text: example
+                        routePath: example
+                        stack:
+                          - file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            kind: definition
+                            tagName: example
+                        activeFrameIndex: 1
+                        definition:
+                          file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          kind: definition
+                          tagName: example
+                        instance:
+                          domPath: main > section:nth-of-type(1) > button
+                          itemKey: example
+                          occurrenceIndex: 1
+                          occurrenceTotal: 1
+                        note: example
+                    selectedSkills:
+                      - id: builtin:data-analysis
+                        title: Quarterly report summary
+                        source: BUILTIN
+                        planFirst: false
+                    turnMode: PLAN
                     executionType: USER_MESSAGE
                     createdTime: 2026-01-15T08:00:00Z
         "401":
@@ -5697,6 +6283,9 @@ paths:
                             fileSize: 0
                             fileName: quarterly-report.pdf
                             mimeType: application/pdf
+                        referenceConversations:
+                          - id: example
+                            title: Quarterly report summary
                         imageEditIntents:
                           - sourcePath: example
                             sourceFileId: 1
@@ -5714,6 +6303,46 @@ paths:
                             maskPath: example
                             maskFileName: example
                             maskFileSize: 0
+                        elementAnnotations:
+                          - id: example
+                            file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            targetKind: example
+                            tagName: example
+                            text: example
+                            routePath: example
+                            stack:
+                              - file: src/pages/Home.tsx
+                                line: 24
+                                column: 1
+                                componentName: example
+                                callerComponentName: example
+                                kind: definition
+                                tagName: example
+                            activeFrameIndex: 1
+                            definition:
+                              file: src/pages/Home.tsx
+                              line: 24
+                              column: 1
+                              componentName: example
+                              callerComponentName: example
+                              kind: definition
+                              tagName: example
+                            instance:
+                              domPath: main > section:nth-of-type(1) > button
+                              itemKey: example
+                              occurrenceIndex: 1
+                              occurrenceTotal: 1
+                            note: example
+                        selectedSkills:
+                          - id: builtin:data-analysis
+                            title: Quarterly report summary
+                            source: BUILTIN
+                            planFirst: false
+                        turnMode: PLAN
                         executionType: USER_MESSAGE
                         createdTime: 2026-01-15T08:00:00Z
                 skipped:
@@ -5845,6 +6474,8 @@ paths:
                 $ref: "#/components/schemas/PlanApprovalResult"
               example:
                 success: true
+                requiresContinuation: false
+                message: Example response
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -6105,6 +6736,13 @@ paths:
                   - text: example
                     recommended: true
                 multiple: true
+                questions:
+                  - question: Should the plan continue?
+                    questionDetails: Review the proposed steps.
+                    options:
+                      - text: example
+                        recommended: true
+                    multiple: true
         "401":
           $ref: "#/components/responses/Error"
         "403":
@@ -6229,6 +6867,11 @@ paths:
               selectedOptions:
                 - example
               customInput: Please use the approved scope.
+              answers:
+                - question: ""
+                  selectedOptions:
+                    - example
+                  customInput: Please use the approved scope.
         description: 提交用户回答 / Submit a user answer 的 JSON 请求参数。 / JSON request parameters for answerUserInput.
       description: |-
         ### 使用场景
@@ -6280,7 +6923,16 @@ paths:
               "selectedOptions": [
                 "example"
               ],
-              "customInput": "Please use the approved scope."
+              "customInput": "Please use the approved scope.",
+              "answers": [
+                {
+                  "question": "",
+                  "selectedOptions": [
+                    "example"
+                  ],
+                  "customInput": "Please use the approved scope."
+                }
+              ]
             }
         - lang: Shell
           label: cURL + local HMAC
@@ -6298,7 +6950,16 @@ paths:
               "selectedOptions": [
                 "example"
               ],
-              "customInput": "Please use the approved scope."
+              "customInput": "Please use the approved scope.",
+              "answers": [
+                {
+                  "question": "",
+                  "selectedOptions": [
+                    "example"
+                  ],
+                  "customInput": "Please use the approved scope."
+                }
+              ]
             }
             JSON
             )
@@ -8367,6 +9028,46 @@ paths:
                           maskPath: example
                           maskFileName: example
                           maskFileSize: 0
+                      elementAnnotations:
+                        - id: example
+                          file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          targetKind: example
+                          tagName: example
+                          text: example
+                          routePath: example
+                          stack:
+                            - file: src/pages/Home.tsx
+                              line: 24
+                              column: 1
+                              componentName: example
+                              callerComponentName: example
+                              kind: definition
+                              tagName: example
+                          activeFrameIndex: 1
+                          definition:
+                            file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            kind: definition
+                            tagName: example
+                          instance:
+                            domPath: main > section:nth-of-type(1) > button
+                            itemKey: example
+                            occurrenceIndex: 1
+                            occurrenceTotal: 1
+                          note: example
+                      selectedSkills:
+                        - id: builtin:data-analysis
+                          title: Quarterly report summary
+                          source: BUILTIN
+                          planFirst: false
+                      turnMode: PLAN
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -11060,6 +11761,46 @@ paths:
                             maskPath: example
                             maskFileName: example
                             maskFileSize: 0
+                        elementAnnotations:
+                          - id: example
+                            file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            targetKind: example
+                            tagName: example
+                            text: example
+                            routePath: example
+                            stack:
+                              - file: src/pages/Home.tsx
+                                line: 24
+                                column: 1
+                                componentName: example
+                                callerComponentName: example
+                                kind: definition
+                                tagName: example
+                            activeFrameIndex: 1
+                            definition:
+                              file: src/pages/Home.tsx
+                              line: 24
+                              column: 1
+                              componentName: example
+                              callerComponentName: example
+                              kind: definition
+                              tagName: example
+                            instance:
+                              domPath: main > section:nth-of-type(1) > button
+                              itemKey: example
+                              occurrenceIndex: 1
+                              occurrenceTotal: 1
+                            note: example
+                        selectedSkills:
+                          - id: builtin:data-analysis
+                            title: Quarterly report summary
+                            source: BUILTIN
+                            planFirst: false
+                        turnMode: PLAN
                         metadata: {}
                       inputTokens: 0
                       outputTokens: 0
@@ -11213,6 +11954,9 @@ paths:
                             fileSize: 0
                             fileName: quarterly-report.pdf
                             mimeType: application/pdf
+                        referenceConversations:
+                          - id: example
+                            title: Quarterly report summary
                         imageEditIntents:
                           - sourcePath: example
                             sourceFileId: 1
@@ -11230,6 +11974,46 @@ paths:
                             maskPath: example
                             maskFileName: example
                             maskFileSize: 0
+                        elementAnnotations:
+                          - id: example
+                            file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            targetKind: example
+                            tagName: example
+                            text: example
+                            routePath: example
+                            stack:
+                              - file: src/pages/Home.tsx
+                                line: 24
+                                column: 1
+                                componentName: example
+                                callerComponentName: example
+                                kind: definition
+                                tagName: example
+                            activeFrameIndex: 1
+                            definition:
+                              file: src/pages/Home.tsx
+                              line: 24
+                              column: 1
+                              componentName: example
+                              callerComponentName: example
+                              kind: definition
+                              tagName: example
+                            instance:
+                              domPath: main > section:nth-of-type(1) > button
+                              itemKey: example
+                              occurrenceIndex: 1
+                              occurrenceTotal: 1
+                            note: example
+                        selectedSkills:
+                          - id: builtin:data-analysis
+                            title: Quarterly report summary
+                            source: BUILTIN
+                            planFirst: false
+                        turnMode: PLAN
                         executionType: USER_MESSAGE
                         createdTime: 2026-01-15T08:00:00Z
                 skipped:
@@ -11432,6 +12216,46 @@ paths:
                           maskPath: example
                           maskFileName: example
                           maskFileSize: 0
+                      elementAnnotations:
+                        - id: example
+                          file: src/pages/Home.tsx
+                          line: 24
+                          column: 1
+                          componentName: example
+                          callerComponentName: example
+                          targetKind: example
+                          tagName: example
+                          text: example
+                          routePath: example
+                          stack:
+                            - file: src/pages/Home.tsx
+                              line: 24
+                              column: 1
+                              componentName: example
+                              callerComponentName: example
+                              kind: definition
+                              tagName: example
+                          activeFrameIndex: 1
+                          definition:
+                            file: src/pages/Home.tsx
+                            line: 24
+                            column: 1
+                            componentName: example
+                            callerComponentName: example
+                            kind: definition
+                            tagName: example
+                          instance:
+                            domPath: main > section:nth-of-type(1) > button
+                            itemKey: example
+                            occurrenceIndex: 1
+                            occurrenceTotal: 1
+                          note: example
+                      selectedSkills:
+                        - id: builtin:data-analysis
+                          title: Quarterly report summary
+                          source: BUILTIN
+                          planFirst: false
+                      turnMode: PLAN
                       metadata: {}
                     inputTokens: 0
                     outputTokens: 0
@@ -11654,7 +12478,7 @@ paths:
                     contentMd5: 1B2M2Y8AsgTpgAmY7PhCfg==
                     contentSha256: example
                     committedTime: 2026-01-15T08:00:00Z
-                    sourceMessageId: example
+                    sourceMessageId: message-demo-001
                     sourceConversationId: example
                     lastToolCallId: example
                 page:
@@ -12528,6 +13352,27 @@ components:
             - $ref: "#/components/schemas/AgentMessagePlacementIntent"
             - type: "null"
           description: 提交消息时请求的投递位置意图（QUEUE 或 STEER）；缺省按 QUEUE 排队，服务端可能按活动回合与模式限制降级为排队。 / Requested message placement intent (QUEUE or STEER); defaults to QUEUE and may fall back to queueing depending on turn state and mode restrictions.
+        elementAnnotations:
+          type:
+            - array
+            - "null"
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/ElementAnnotationInput"
+          description: 结构化界面元素批注列表（最多 10 条，仅开启元素批注能力的宿主渠道允许传入）。 / Structured UI element annotations (at most 10 items; accepted only on hosts with element annotations enabled).
+        selectedSkills:
+          type:
+            - array
+            - "null"
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/SelectedSkillInput"
+          description: 本条消息主动指定的技能列表（最多 5 项，仅作用于本轮，由服务端按真实注册表权威校验）。 / Skills explicitly selected for this turn (at most 5 items, scoped to the current turn and validated by the server).
+        planApprovalResume:
+          oneOf:
+            - $ref: "#/components/schemas/PlanApprovalResumeInput"
+            - type: "null"
+          description: 计划审批断线或超时后的结构化继续处理载荷（仅已有会话可用，不可降级排队）。 / Structured continuation payload after a plan approval disconnects or times out (existing conversations only; cannot fall back to queueing).
       description: AiChatInput 的公开协议结构。 / Public contract for ai chat input.
       additionalProperties: false
     AiChatStreamInput:
@@ -13094,6 +13939,21 @@ components:
                 $ref: "#/components/schemas/ImageEditIntent"
             - type: "null"
           description: 字段 imageEditIntents / image edit intents field。
+        elementAnnotations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ElementAnnotation"
+          description: 本条用户消息关联的界面元素批注列表；未开启元素批注能力的渠道返回空列表。 / Structured UI element annotations attached to this user message; empty when element annotations are disabled.
+        selectedSkills:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelectedSkillView"
+          description: 本条用户消息显式选择的技能公开视图列表。 / Public views of skills explicitly selected for this user message.
+        turnMode:
+          oneOf:
+            - $ref: "#/components/schemas/UserMessageTurnMode"
+            - type: "null"
+          description: 本条用户消息的单轮显式模式回执（PLAN / GOAL）；普通消息为 null。 / Explicit single-turn mode receipt (PLAN or GOAL); null for normal messages.
         metadata:
           type: object
           additionalProperties: true
@@ -13454,6 +14314,13 @@ components:
                 $ref: "#/components/schemas/MediaAttachment"
             - type: "null"
           description: 字段 attachments / attachments field。
+        referenceConversations:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ConversationReference"
+            - type: "null"
+          description: 本条用户消息显式引用的历史会话回执列表。 / Historical conversations explicitly referenced by this user message.
         imageEditIntents:
           oneOf:
             - type: array
@@ -13461,6 +14328,25 @@ components:
                 $ref: "#/components/schemas/ImageEditIntent"
             - type: "null"
           description: 字段 imageEditIntents / image edit intents field。
+        elementAnnotations:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ElementAnnotation"
+            - type: "null"
+          description: 本条用户消息关联的界面元素批注列表。 / Structured UI element annotations attached to this user message.
+        selectedSkills:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/SelectedSkillView"
+            - type: "null"
+          description: 本条用户消息显式选择的技能公开视图列表。 / Public views of skills explicitly selected for this user message.
+        turnMode:
+          oneOf:
+            - $ref: "#/components/schemas/UserMessageTurnMode"
+            - type: "null"
+          description: 本条用户消息的单轮显式模式回执（PLAN / GOAL）；普通消息为 null。 / Explicit single-turn mode receipt (PLAN or GOAL); null for normal messages.
         executionType:
           oneOf:
             - type: string
@@ -13575,6 +14461,11 @@ components:
             - type: string
             - type: "null"
           description: 字段 questionDetails / question details field。
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskUserQuestionItem"
+          description: 单卡多题完整问题列表；顶层 question/options/multiple 保持首题兼容投影，旧版事件缺少该字段时为空列表。 / Full list of questions for multi-question cards; top-level question/options/multiple keep a first-question compatibility projection, and legacy events default to an empty list.
       description: AiChatAwaitingInputBriefEvent 的公开协议结构。 / Public contract for ai chat awaiting input brief event.
     AiChatSubAgentCallBriefEvent:
       type: object
@@ -13774,9 +14665,11 @@ components:
       properties:
         conversationId:
           type: string
+          minLength: 1
           description: 会话 ID / conversation ID。
         messageId:
           type: string
+          minLength: 1
           description: 消息 ID / message ID。
         approved:
           type: boolean
@@ -13785,7 +14678,8 @@ components:
           type:
             - string
             - "null"
-          description: 字段 feedback / feedback field。
+          maxLength: 4000
+          description: 审批附带说明（批准时的微调约束或拒绝时的修改意见，最多 4000 字符）。 / Optional approval feedback (refinements when approving or revision notes when rejecting, up to 4000 characters).
       description: PlanApprovalInput 的公开协议结构。 / Public contract for plan approval input.
       additionalProperties: false
     OperationResult:
@@ -13847,6 +14741,13 @@ components:
             - boolean
             - "null"
           description: 字段 multiple / multiple field。
+        questions:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/AskUserQuestionItem"
+          description: 单卡多题完整问题列表（仅 pending=true 时返回）；顶层 question/options/multiple 保持首题兼容投影。 / Full list of questions for multi-question cards (returned when pending=true); top-level question/options/multiple remain a first-question compatibility projection.
       description: UserInputStatus 的公开协议结构。 / Public contract for user input status.
       additionalProperties: false
     UserInputAnswerInput:
@@ -13859,12 +14760,15 @@ components:
       properties:
         conversationId:
           type: string
+          minLength: 1
           description: 会话 ID / conversation ID。
         messageId:
           type: string
+          minLength: 1
           description: 消息 ID / message ID。
         questionId:
           type: string
+          minLength: 1
           description: 字段 questionId / question id field。
         selectedOptions:
           type: array
@@ -13876,6 +14780,13 @@ components:
             - string
             - "null"
           description: 字段 customInput / custom input field。
+        answers:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/AskUserQuestionItemAnswer"
+          description: 单卡多题场景的逐题回答列表；非空时长度必须与待回答问题数一致，提交逐题回答时 selectedOptions 传空列表。 / Per-question answers for multi-question cards; when non-empty, its length must match the pending questions and selectedOptions should be empty.
       description: UserInputAnswerInput 的公开协议结构。 / Public contract for user input answer input.
       additionalProperties: false
     GeneratePreSignedUrlInput:
@@ -15113,6 +16024,50 @@ components:
           type: boolean
           description: 字段 recommended / recommended field。
       description: AskUserQuestionOption 的公开协议结构。 / Public contract for ask user question option.
+    AskUserQuestionItem:
+      type: object
+      additionalProperties: false
+      required:
+        - question
+        - questionDetails
+        - options
+        - multiple
+      properties:
+        question:
+          type: string
+          description: 单道问题的简短标题。 / Short title for a single question.
+        questionDetails:
+          type: string
+          description: 该问题的详细说明（背景、影响与选择依据）。 / Detailed explanation for the question (context, impact, and decision criteria).
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskUserQuestionOption"
+          description: 供用户选择的候选选项列表。 / Candidate options for the user to choose from.
+        multiple:
+          type: boolean
+          description: 是否允许选择多个选项；false 表示单选。 / Whether multiple options may be selected; false means single-select.
+      description: AskUserQuestionItem 的公开协议结构。 / Public contract for ask user question item.
+    AskUserQuestionItemAnswer:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        question:
+          type: string
+          default: ""
+          description: 问题标题快照，便于回显与模型核对。 / Question title snapshot for display and model verification.
+        selectedOptions:
+          type: array
+          items:
+            type: string
+          description: 用户在该题选择的预设选项；使用自定义输入时为空列表。 / Preset options selected for this question; empty when using custom input.
+        customInput:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 用户在该题填写的自定义输入；与 selectedOptions 互斥。 / Custom free-text input for this question; mutually exclusive with selectedOptions.
+      description: AskUserQuestionItemAnswer 的公开协议结构。 / Public contract for ask user question item answer.
     NormalizedMaskBox:
       type: object
       additionalProperties: false
@@ -15300,6 +16255,20 @@ components:
                 $ref: "#/components/schemas/ImageEditIntent"
             - type: "null"
           description: 字段 imageEditIntents / image edit intents field。
+        elementAnnotations:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ElementAnnotation"
+            - type: "null"
+          description: 本条插队用户消息关联的界面元素批注列表。 / Structured UI element annotations attached to this steering message.
+        selectedSkills:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/SelectedSkillView"
+            - type: "null"
+          description: 本条插队用户消息显式选择的技能公开视图列表。 / Public views of skills explicitly selected for this steering message.
         executionType:
           oneOf:
             - type: string
@@ -15542,6 +16511,11 @@ components:
             - type: string
             - type: "null"
           description: 字段 customInput / custom input field。
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskUserQuestionItemAnswer"
+          description: 单卡多题场景的逐题回答明细；旧版记录或整卡全局自由输入时为空列表。 / Per-question answer details for multi-question cards; empty for legacy records or whole-card custom input.
       description: AskUserQuestionExtensionContent 的公开协议结构。 / Public contract for ask user question extension content.
     GeneratedImageItemInfo:
       type: object
@@ -17138,7 +18112,16 @@ components:
       properties:
         success:
           type: boolean
-          description: 字段 success / success field。
+          description: 在线阻塞审批是否成功提交并唤醒原执行线程。 / Whether the live plan approval was submitted and resumed the waiting execution.
+        requiresContinuation:
+          type: boolean
+          default: false
+          description: 原执行连接是否已中断，提示客户端通过 planApprovalResume 转入断线续接对话流。 / Whether the original execution was disconnected and the client should continue via planApprovalResume.
+        message:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 可选审批状态提示信息。 / Optional status message for the approval response.
       required:
         - success
       description: PlanApprovalResult 的公开协议结构。 / Public contract for plan approval result.
@@ -18199,6 +19182,426 @@ components:
         - accepted
         - code
       description: ClientToolResultOutput 的公开协议结构。 / Public contract for client tool result output.
+      additionalProperties: false
+    UserMessageTurnMode:
+      type: string
+      enum:
+        - PLAN
+        - GOAL
+      description: 用户消息的单轮显式模式回执（PLAN 计划模式 / GOAL 目标模式）；仅由技能 planFirst 派生的计划执行不记录为 PLAN。 / Explicit single-turn mode receipt for a user message (PLAN or GOAL); plan execution derived solely from a skill's planFirst flag is not recorded as PLAN.
+    SelectedSkillInput:
+      type: object
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          example: builtin:data-analysis
+          description: 技能唯一标识（1-128 字符），由服务端按真实技能注册表权威解析。 / Unique skill identifier (1-128 characters) resolved authoritatively against the server skill registry.
+      required:
+        - id
+      description: SelectedSkillInput 的公开协议结构。 / Public contract for selected skill input.
+      additionalProperties: false
+    SelectedSkillView:
+      type: object
+      properties:
+        id:
+          type: string
+          example: builtin:data-analysis
+          description: 与宿主目录及会话组合同源的稳定技能唯一标识。 / Stable skill identifier shared with the host catalog and conversation state.
+        title:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 服务端权威技能展示名称；缺省时客户端可以 id 兜底。 / Authoritative skill display name from the server; clients may fall back to id when null.
+        source:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 技能来源标识（如 BUILTIN、WORKSPACE、STUDIO 等）。 / Skill source identifier (such as BUILTIN, WORKSPACE, or STUDIO).
+        planFirst:
+          type: boolean
+          default: false
+          description: 该技能是否要求先规划再执行。 / Whether this skill requires planning before execution.
+      required:
+        - id
+        - planFirst
+      description: SelectedSkillView 的公开协议结构。 / Public contract for selected skill view.
+      additionalProperties: false
+    PlanApprovalResumeInput:
+      type: object
+      properties:
+        sourceMessageId:
+          type: string
+          minLength: 1
+          description: 原计划审批所属的消息 ID（必须为会话当前末尾可见消息）。 / Source message ID of the pending plan approval (must be the latest visible message in the conversation).
+        toolId:
+          type: string
+          minLength: 1
+          description: 原 submit_plan 工具调用 ID。 / Tool call ID of the original submit_plan invocation.
+        previewFileId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 原 submit_plan 生成的静态审批快照文件 ID。 / Static approval snapshot file ID produced by the original submit_plan call.
+        approved:
+          type: boolean
+          description: true 表示批准并立即继续执行（退出计划模式），false 表示提出修改意见（保持计划模式）。 / True to approve and resume execution (exiting plan mode); false to request revisions (staying in plan mode).
+        feedback:
+          oneOf:
+            - type: string
+              maxLength: 4000
+            - type: "null"
+          description: 批准附带说明或修改意见（可选，最多 4000 字符）。 / Optional approval notes or revision feedback (up to 4000 characters).
+      required:
+        - sourceMessageId
+        - toolId
+        - previewFileId
+        - approved
+      description: PlanApprovalResumeInput 的公开协议结构。 / Public contract for plan approval resume input.
+      additionalProperties: false
+    ElementAnnotationFrame:
+      type: object
+      properties:
+        file:
+          type: string
+          example: src/pages/Home.tsx
+          description: 源码相对路径。 / Source-relative file path.
+        line:
+          type: integer
+          format: int32
+          example: 24
+          description: 源码行号（从 1 开始）。 / 1-based source line number.
+        column:
+          oneOf:
+            - type: integer
+              format: int32
+            - type: "null"
+          description: 源码列号（从 1 开始，可选）。 / Optional 1-based source column number.
+        componentName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 本帧代表的目标组件名。 / Target component name represented by this frame.
+        callerComponentName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 调用方组件名。 / Caller component name.
+        kind:
+          type: string
+          default: definition
+          example: definition
+          description: 帧角色（callsite 或 definition）。 / Frame role (callsite or definition).
+        tagName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: HTML 标签名。 / HTML tag name.
+      required:
+        - file
+        - line
+        - kind
+      description: ElementAnnotationFrame 的公开协议结构。 / Public contract for element annotation frame.
+      additionalProperties: false
+    ElementAnnotationInstance:
+      type: object
+      properties:
+        domPath:
+          type: string
+          example: main > section:nth-of-type(1) > button
+          description: 相对 body 的稳定 DOM 结构路径。 / Stable DOM path relative to body.
+        itemKey:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 列表项业务键。 / List-item business key.
+        occurrenceIndex:
+          oneOf:
+            - type: integer
+              format: int32
+            - type: "null"
+          description: 同源码坐标同类实例中的 1-based 序号。 / 1-based occurrence index among sibling instances at the same source location.
+        occurrenceTotal:
+          oneOf:
+            - type: integer
+              format: int32
+            - type: "null"
+          description: 同源码坐标同类实例的总数。 / Total number of instances at the same source location.
+      required:
+        - domPath
+      description: ElementAnnotationInstance 的公开协议结构。 / Public contract for element annotation instance.
+      additionalProperties: false
+    ElementAnnotation:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 批注条目稳定标识。 / Stable annotation entry identifier.
+        file:
+          type: string
+          example: src/pages/Home.tsx
+          description: 当前生效的目标源码相对路径。 / Active target source-relative file path.
+        line:
+          type: integer
+          format: int32
+          example: 24
+          description: 当前生效的目标源码行号（从 1 开始）。 / Active 1-based target source line number.
+        column:
+          oneOf:
+            - type: integer
+              format: int32
+            - type: "null"
+          description: 当前生效的目标源码列号（从 1 开始，可选）。 / Optional active 1-based target source column number.
+        componentName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 目标组件名。 / Target component name.
+        callerComponentName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 调用方组件名。 / Caller component name.
+        targetKind:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 当前生效定位角色（callsite 或 definition）。 / Active target role (callsite or definition).
+        tagName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 底层 HTML 标签名。 / Underlying HTML tag name.
+        text:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 元素可见文本摘要。 / Visible text summary of the element.
+        routePath:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 点选时所处的页面相对路由。 / Relative page route where the element was selected.
+        stack:
+          oneOf:
+            - type: array
+              items:
+                $ref: "#/components/schemas/ElementAnnotationFrame"
+            - type: "null"
+          description: 不可变完整调用栈帧列表。 / Immutable full call-stack frames.
+        activeFrameIndex:
+          oneOf:
+            - type: integer
+              format: int32
+            - type: "null"
+          description: 当前生效帧在 stack 中的下标。 / Index of the active frame within stack.
+        definition:
+          oneOf:
+            - $ref: "#/components/schemas/ElementAnnotationFrame"
+            - type: "null"
+          description: 底层宿主元素的原始定义坐标。 / Original definition frame of the underlying host element.
+        instance:
+          oneOf:
+            - $ref: "#/components/schemas/ElementAnnotationInstance"
+            - type: "null"
+          description: 运行期多实例区分上下文。 / Runtime multi-instance disambiguation context.
+        note:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: 用户针对该元素撰写的修改批注说明。 / User-authored modification note for this element.
+      required:
+        - file
+        - line
+      description: ElementAnnotation 的公开协议结构。 / Public contract for element annotation.
+      additionalProperties: false
+    ElementAnnotationFrameInput:
+      type: object
+      properties:
+        file:
+          type: string
+          minLength: 1
+          maxLength: 512
+          example: src/pages/Home.tsx
+          description: 源码相对路径（1-512 字符）。 / Source-relative file path (1-512 characters).
+        line:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 24
+          description: 源码行号（>= 1）。 / 1-based source line number (>= 1).
+        column:
+          oneOf:
+            - type: integer
+              format: int32
+              minimum: 1
+            - type: "null"
+          description: 源码列号（>= 1，可选）。 / Optional 1-based source column number (>= 1).
+        componentName:
+          oneOf:
+            - type: string
+              maxLength: 128
+            - type: "null"
+          description: 本帧代表的目标组件名（最多 128 字符）。 / Target component name for this frame (up to 128 characters).
+        callerComponentName:
+          oneOf:
+            - type: string
+              maxLength: 128
+            - type: "null"
+          description: 调用方组件名（最多 128 字符）。 / Caller component name (up to 128 characters).
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 32
+          example: definition
+          description: 帧角色（callsite 或 definition，1-32 字符）。 / Frame role (callsite or definition, 1-32 characters).
+        tagName:
+          oneOf:
+            - type: string
+              maxLength: 64
+            - type: "null"
+          description: HTML 标签名（最多 64 字符）。 / HTML tag name (up to 64 characters).
+      required:
+        - file
+        - line
+        - kind
+      description: ElementAnnotationFrameInput 的公开协议结构。 / Public contract for element annotation frame input.
+      additionalProperties: false
+    ElementAnnotationInstanceInput:
+      type: object
+      properties:
+        domPath:
+          type: string
+          minLength: 1
+          maxLength: 512
+          example: main > section:nth-of-type(1) > button
+          description: 相对 body 的稳定 DOM 结构路径（1-512 字符）。 / Stable DOM path relative to body (1-512 characters).
+        itemKey:
+          oneOf:
+            - type: string
+              maxLength: 200
+            - type: "null"
+          description: 列表项业务键（最多 200 字符）。 / List-item business key (up to 200 characters).
+        occurrenceIndex:
+          oneOf:
+            - type: integer
+              format: int32
+              minimum: 1
+            - type: "null"
+          description: 同源码坐标同类实例中的 1-based 序号（>= 1）。 / 1-based occurrence index (>= 1).
+        occurrenceTotal:
+          oneOf:
+            - type: integer
+              format: int32
+              minimum: 1
+            - type: "null"
+          description: 同源码坐标同类实例的总数（>= 1）。 / Total number of instances (>= 1).
+      required:
+        - domPath
+      description: ElementAnnotationInstanceInput 的公开协议结构。 / Public contract for element annotation instance input.
+      additionalProperties: false
+    ElementAnnotationInput:
+      type: object
+      properties:
+        id:
+          oneOf:
+            - type: string
+              maxLength: 128
+            - type: "null"
+          description: 批注条目稳定标识（可选，最多 128 字符）。 / Optional stable annotation entry identifier (up to 128 characters).
+        file:
+          type: string
+          minLength: 1
+          maxLength: 512
+          example: src/pages/Home.tsx
+          description: 当前生效的目标源码相对路径（1-512 字符）。 / Active target source-relative file path (1-512 characters).
+        line:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 24
+          description: 当前生效的目标源码行号（>= 1）。 / Active 1-based target source line number (>= 1).
+        column:
+          oneOf:
+            - type: integer
+              format: int32
+              minimum: 1
+            - type: "null"
+          description: 当前生效的目标源码列号（>= 1，可选）。 / Optional active 1-based target source column number (>= 1).
+        componentName:
+          oneOf:
+            - type: string
+              maxLength: 128
+            - type: "null"
+          description: 目标组件名（最多 128 字符）。 / Target component name (up to 128 characters).
+        callerComponentName:
+          oneOf:
+            - type: string
+              maxLength: 128
+            - type: "null"
+          description: 调用方组件名（最多 128 字符）。 / Caller component name (up to 128 characters).
+        targetKind:
+          oneOf:
+            - type: string
+              maxLength: 32
+            - type: "null"
+          description: 当前生效定位角色（callsite 或 definition，最多 32 字符）。 / Active target role (callsite or definition, up to 32 characters).
+        tagName:
+          oneOf:
+            - type: string
+              maxLength: 64
+            - type: "null"
+          description: 底层 HTML 标签名（最多 64 字符）。 / Underlying HTML tag name (up to 64 characters).
+        text:
+          oneOf:
+            - type: string
+              maxLength: 500
+            - type: "null"
+          description: 元素可见文本摘要（最多 500 字符）。 / Visible text summary of the element (up to 500 characters).
+        routePath:
+          oneOf:
+            - type: string
+              maxLength: 512
+            - type: "null"
+          description: 点选时所处的页面相对路由（最多 512 字符）。 / Relative page route where the element was selected (up to 512 characters).
+        stack:
+          type:
+            - array
+            - "null"
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/ElementAnnotationFrameInput"
+          description: 不可变完整调用栈（最多 8 帧）。 / Immutable full call-stack frames (at most 8 frames).
+        activeFrameIndex:
+          oneOf:
+            - type: integer
+              format: int32
+              minimum: 0
+            - type: "null"
+          description: 当前生效帧在 stack 中的下标（>= 0）。 / Index of the active frame within stack (>= 0).
+        definition:
+          oneOf:
+            - $ref: "#/components/schemas/ElementAnnotationFrameInput"
+            - type: "null"
+          description: 底层宿主元素的原始定义坐标。 / Original definition frame of the underlying host element.
+        instance:
+          oneOf:
+            - $ref: "#/components/schemas/ElementAnnotationInstanceInput"
+            - type: "null"
+          description: 运行期多实例区分上下文。 / Runtime multi-instance disambiguation context.
+        note:
+          oneOf:
+            - type: string
+              maxLength: 2000
+            - type: "null"
+          description: 用户针对该元素撰写的修改批注说明（最多 2000 字符）。 / User-authored modification note for this element (up to 2000 characters).
+      required:
+        - file
+        - line
+      description: ElementAnnotationInput 的公开协议结构。 / Public contract for element annotation input.
       additionalProperties: false
 x-lingya-hmac:
   algorithm: HMAC-SHA256

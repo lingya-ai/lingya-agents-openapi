@@ -18,7 +18,7 @@ const operations = Object.entries(yaml.paths).flatMap(([path, item]) =>
     .map(([method, operation]) => ({ path, method, operation })),
 );
 
-if (yaml.info.version !== "1.6.0") throw new Error(`Expected contract version 1.6.0, found ${yaml.info.version}`);
+if (yaml.info.version !== "1.7.0") throw new Error(`Expected contract version 1.7.0, found ${yaml.info.version}`);
 if (operations.length !== 81) throw new Error(`Expected 81 operations, found ${operations.length}`);
 if (yaml.tags.length !== 10) throw new Error(`Expected 10 business groups, found ${yaml.tags.length}`);
 const ids = operations.map(({ operation }) => operation.operationId);
@@ -72,6 +72,30 @@ for (const field of ["xColumn", "xAxisType", "xNumberFormat", "yColumn", "groupC
 }
 for (const optionalField of ["categoryColumn", "categoryType"]) {
   if (schema.ChartSpec.required.includes(optionalField)) throw new Error(`ChartSpec.${optionalField} must be optional for V2 charts`);
+}
+for (const field of ["elementAnnotations", "selectedSkills", "planApprovalResume"]) {
+  if (!schema.AiChatInput.properties[field]) throw new Error(`Missing AiChatInput.${field}`);
+}
+if (!schema.ConversationUserMessage.properties.elementAnnotations || !schema.ConversationUserMessage.properties.selectedSkills || !schema.ConversationUserMessage.properties.turnMode) {
+  throw new Error("ConversationUserMessage must include elementAnnotations, selectedSkills, and turnMode");
+}
+for (const field of ["referenceConversations", "elementAnnotations", "selectedSkills", "turnMode"]) {
+  if (!schema.AiChatUserQueryBriefEvent.properties[field]) throw new Error(`Missing AiChatUserQueryBriefEvent.${field}`);
+}
+for (const field of ["elementAnnotations", "selectedSkills"]) {
+  if (!schema.AiChatUserSteerBriefEvent.properties[field]) throw new Error(`Missing AiChatUserSteerBriefEvent.${field}`);
+}
+if (!schema.UserInputStatus.properties.questions || !schema.AiChatAwaitingInputBriefEvent.properties.questions) {
+  throw new Error("Multi-question user input must expose questions on status and awaiting-user-input event");
+}
+if (!schema.UserInputAnswerInput.properties.answers || !schema.AskUserQuestionExtensionContent.properties.answers) {
+  throw new Error("Multi-question user input must expose answers on UserInputAnswerInput and AskUserQuestionExtensionContent");
+}
+if (!schema.PlanApprovalResult.properties.requiresContinuation || !schema.PlanApprovalResult.properties.message) {
+  throw new Error("PlanApprovalResult must include requiresContinuation and message");
+}
+if (schema.PlanApprovalInput.properties.feedback.maxLength !== 4000) {
+  throw new Error("PlanApprovalInput.feedback must enforce maxLength 4000");
 }
 if (!schema.UpdateConversationGroupInput.required.includes("groupId")) throw new Error("Ungrouping requires an explicitly present groupId");
 if (!schema.ConversationUserMessage.properties.metadata || schema.ConversationUserMessage.properties.metadataRawJson) throw new Error("Message metadata must match the backend JSON object");

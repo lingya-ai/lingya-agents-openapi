@@ -34,7 +34,11 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     ConversationGroupList: object({ records: array(ref("ConversationGroup")) }),
     ConversationGroupDeleted: object({ groupId: long, movedConversationCount: int }),
     ConversationMetadata: object({ conversationId: str, status: enumeration("ACTIVE", "ARCHIVED", "DELETED"), title: nullable(str), titleState: str, groupId: nullable(long), groupName: nullable(str), lastUpdateTime: date }),
-    PlanApprovalResult: object({ success: bool }),
+    PlanApprovalResult: object({
+      success: { ...bool, description: "在线阻塞审批是否成功提交并唤醒原执行线程。 / Whether the live plan approval was submitted and resumed the waiting execution." },
+      requiresContinuation: { ...bool, default: false, description: "原执行连接是否已中断，提示客户端通过 planApprovalResume 转入断线续接对话流。 / Whether the original execution was disconnected and the client should continue via planApprovalResume." },
+      message: { ...nullable(str), description: "可选审批状态提示信息。 / Optional status message for the approval response." },
+    }, ["success"]),
     ConversationMessageSync: object({ messages: array(ref("ConversationMessage")), nextMessageId: nullable(str), hasMore: bool }),
     ConversationScheduleConfig: object({ supported: bool }),
     ConversationScheduleFire: object({
@@ -151,6 +155,91 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
       code: { ...enumeration("ACCEPTED", "EXPIRED_OR_ALREADY_SUBMITTED"), description: "业务结果码。 / Business result code." },
       message: nullable(str),
     }, ["accepted", "code"]),
+    // 1.7.0：单轮显式技能、单轮模式回执与计划审批断线续接。
+    UserMessageTurnMode: {
+      ...enumeration("PLAN", "GOAL"),
+      description: "用户消息的单轮显式模式回执（PLAN 计划模式 / GOAL 目标模式）；仅由技能 planFirst 派生的计划执行不记录为 PLAN。 / Explicit single-turn mode receipt for a user message (PLAN or GOAL); plan execution derived solely from a skill's planFirst flag is not recorded as PLAN.",
+    },
+    SelectedSkillInput: object({
+      id: { ...str, minLength: 1, maxLength: 128, example: "builtin:data-analysis", description: "技能唯一标识（1-128 字符），由服务端按真实技能注册表权威解析。 / Unique skill identifier (1-128 characters) resolved authoritatively against the server skill registry." },
+    }, ["id"]),
+    SelectedSkillView: object({
+      id: { ...str, example: "builtin:data-analysis", description: "与宿主目录及会话组合同源的稳定技能唯一标识。 / Stable skill identifier shared with the host catalog and conversation state." },
+      title: { ...nullable(str), description: "服务端权威技能展示名称；缺省时客户端可以 id 兜底。 / Authoritative skill display name from the server; clients may fall back to id when null." },
+      source: { ...nullable(str), description: "技能来源标识（如 BUILTIN、WORKSPACE、STUDIO 等）。 / Skill source identifier (such as BUILTIN, WORKSPACE, or STUDIO)." },
+      planFirst: { ...bool, default: false, description: "该技能是否要求先规划再执行。 / Whether this skill requires planning before execution." },
+    }, ["id", "planFirst"]),
+    PlanApprovalResumeInput: object({
+      sourceMessageId: { ...str, minLength: 1, description: "原计划审批所属的消息 ID（必须为会话当前末尾可见消息）。 / Source message ID of the pending plan approval (must be the latest visible message in the conversation)." },
+      toolId: { ...str, minLength: 1, description: "原 submit_plan 工具调用 ID。 / Tool call ID of the original submit_plan invocation." },
+      previewFileId: { ...long, minimum: 1, description: "原 submit_plan 生成的静态审批快照文件 ID。 / Static approval snapshot file ID produced by the original submit_plan call." },
+      approved: { ...bool, description: "true 表示批准并立即继续执行（退出计划模式），false 表示提出修改意见（保持计划模式）。 / True to approve and resume execution (exiting plan mode); false to request revisions (staying in plan mode)." },
+      feedback: { ...nullable({ ...str, maxLength: 4000 }), description: "批准附带说明或修改意见（可选，最多 4000 字符）。 / Optional approval notes or revision feedback (up to 4000 characters)." },
+    }, ["sourceMessageId", "toolId", "previewFileId", "approved"]),
+    ElementAnnotationFrame: object({
+      file: { ...str, example: "src/pages/Home.tsx", description: "源码相对路径。 / Source-relative file path." },
+      line: { ...int, example: 24, description: "源码行号（从 1 开始）。 / 1-based source line number." },
+      column: { ...nullable(int), description: "源码列号（从 1 开始，可选）。 / Optional 1-based source column number." },
+      componentName: { ...nullable(str), description: "本帧代表的目标组件名。 / Target component name represented by this frame." },
+      callerComponentName: { ...nullable(str), description: "调用方组件名。 / Caller component name." },
+      kind: { ...str, default: "definition", example: "definition", description: "帧角色（callsite 或 definition）。 / Frame role (callsite or definition)." },
+      tagName: { ...nullable(str), description: "HTML 标签名。 / HTML tag name." },
+    }, ["file", "line", "kind"]),
+    ElementAnnotationInstance: object({
+      domPath: { ...str, example: "main > section:nth-of-type(1) > button", description: "相对 body 的稳定 DOM 结构路径。 / Stable DOM path relative to body." },
+      itemKey: { ...nullable(str), description: "列表项业务键。 / List-item business key." },
+      occurrenceIndex: { ...nullable(int), description: "同源码坐标同类实例中的 1-based 序号。 / 1-based occurrence index among sibling instances at the same source location." },
+      occurrenceTotal: { ...nullable(int), description: "同源码坐标同类实例的总数。 / Total number of instances at the same source location." },
+    }, ["domPath"]),
+    ElementAnnotation: object({
+      id: { ...nullable(str), description: "批注条目稳定标识。 / Stable annotation entry identifier." },
+      file: { ...str, example: "src/pages/Home.tsx", description: "当前生效的目标源码相对路径。 / Active target source-relative file path." },
+      line: { ...int, example: 24, description: "当前生效的目标源码行号（从 1 开始）。 / Active 1-based target source line number." },
+      column: { ...nullable(int), description: "当前生效的目标源码列号（从 1 开始，可选）。 / Optional active 1-based target source column number." },
+      componentName: { ...nullable(str), description: "目标组件名。 / Target component name." },
+      callerComponentName: { ...nullable(str), description: "调用方组件名。 / Caller component name." },
+      targetKind: { ...nullable(str), description: "当前生效定位角色（callsite 或 definition）。 / Active target role (callsite or definition)." },
+      tagName: { ...nullable(str), description: "底层 HTML 标签名。 / Underlying HTML tag name." },
+      text: { ...nullable(str), description: "元素可见文本摘要。 / Visible text summary of the element." },
+      routePath: { ...nullable(str), description: "点选时所处的页面相对路由。 / Relative page route where the element was selected." },
+      stack: { ...nullable(array(ref("ElementAnnotationFrame"))), description: "不可变完整调用栈帧列表。 / Immutable full call-stack frames." },
+      activeFrameIndex: { ...nullable(int), description: "当前生效帧在 stack 中的下标。 / Index of the active frame within stack." },
+      definition: { ...nullable(ref("ElementAnnotationFrame")), description: "底层宿主元素的原始定义坐标。 / Original definition frame of the underlying host element." },
+      instance: { ...nullable(ref("ElementAnnotationInstance")), description: "运行期多实例区分上下文。 / Runtime multi-instance disambiguation context." },
+      note: { ...nullable(str), description: "用户针对该元素撰写的修改批注说明。 / User-authored modification note for this element." },
+    }, ["file", "line"]),
+    ElementAnnotationFrameInput: object({
+      file: { ...str, minLength: 1, maxLength: 512, example: "src/pages/Home.tsx", description: "源码相对路径（1-512 字符）。 / Source-relative file path (1-512 characters)." },
+      line: { ...int, minimum: 1, example: 24, description: "源码行号（>= 1）。 / 1-based source line number (>= 1)." },
+      column: { ...nullable({ ...int, minimum: 1 }), description: "源码列号（>= 1，可选）。 / Optional 1-based source column number (>= 1)." },
+      componentName: { ...nullable({ ...str, maxLength: 128 }), description: "本帧代表的目标组件名（最多 128 字符）。 / Target component name for this frame (up to 128 characters)." },
+      callerComponentName: { ...nullable({ ...str, maxLength: 128 }), description: "调用方组件名（最多 128 字符）。 / Caller component name (up to 128 characters)." },
+      kind: { ...str, minLength: 1, maxLength: 32, example: "definition", description: "帧角色（callsite 或 definition，1-32 字符）。 / Frame role (callsite or definition, 1-32 characters)." },
+      tagName: { ...nullable({ ...str, maxLength: 64 }), description: "HTML 标签名（最多 64 字符）。 / HTML tag name (up to 64 characters)." },
+    }, ["file", "line", "kind"]),
+    ElementAnnotationInstanceInput: object({
+      domPath: { ...str, minLength: 1, maxLength: 512, example: "main > section:nth-of-type(1) > button", description: "相对 body 的稳定 DOM 结构路径（1-512 字符）。 / Stable DOM path relative to body (1-512 characters)." },
+      itemKey: { ...nullable({ ...str, maxLength: 200 }), description: "列表项业务键（最多 200 字符）。 / List-item business key (up to 200 characters)." },
+      occurrenceIndex: { ...nullable({ ...int, minimum: 1 }), description: "同源码坐标同类实例中的 1-based 序号（>= 1）。 / 1-based occurrence index (>= 1)." },
+      occurrenceTotal: { ...nullable({ ...int, minimum: 1 }), description: "同源码坐标同类实例的总数（>= 1）。 / Total number of instances (>= 1)." },
+    }, ["domPath"]),
+    ElementAnnotationInput: object({
+      id: { ...nullable({ ...str, maxLength: 128 }), description: "批注条目稳定标识（可选，最多 128 字符）。 / Optional stable annotation entry identifier (up to 128 characters)." },
+      file: { ...str, minLength: 1, maxLength: 512, example: "src/pages/Home.tsx", description: "当前生效的目标源码相对路径（1-512 字符）。 / Active target source-relative file path (1-512 characters)." },
+      line: { ...int, minimum: 1, example: 24, description: "当前生效的目标源码行号（>= 1）。 / Active 1-based target source line number (>= 1)." },
+      column: { ...nullable({ ...int, minimum: 1 }), description: "当前生效的目标源码列号（>= 1，可选）。 / Optional active 1-based target source column number (>= 1)." },
+      componentName: { ...nullable({ ...str, maxLength: 128 }), description: "目标组件名（最多 128 字符）。 / Target component name (up to 128 characters)." },
+      callerComponentName: { ...nullable({ ...str, maxLength: 128 }), description: "调用方组件名（最多 128 字符）。 / Caller component name (up to 128 characters)." },
+      targetKind: { ...nullable({ ...str, maxLength: 32 }), description: "当前生效定位角色（callsite 或 definition，最多 32 字符）。 / Active target role (callsite or definition, up to 32 characters)." },
+      tagName: { ...nullable({ ...str, maxLength: 64 }), description: "底层 HTML 标签名（最多 64 字符）。 / Underlying HTML tag name (up to 64 characters)." },
+      text: { ...nullable({ ...str, maxLength: 500 }), description: "元素可见文本摘要（最多 500 字符）。 / Visible text summary of the element (up to 500 characters)." },
+      routePath: { ...nullable({ ...str, maxLength: 512 }), description: "点选时所处的页面相对路由（最多 512 字符）。 / Relative page route where the element was selected (up to 512 characters)." },
+      stack: { type: ["array", "null"], maxItems: 8, items: ref("ElementAnnotationFrameInput"), description: "不可变完整调用栈（最多 8 帧）。 / Immutable full call-stack frames (at most 8 frames)." },
+      activeFrameIndex: { ...nullable({ ...int, minimum: 0 }), description: "当前生效帧在 stack 中的下标（>= 0）。 / Index of the active frame within stack (>= 0)." },
+      definition: { ...nullable(ref("ElementAnnotationFrameInput")), description: "底层宿主元素的原始定义坐标。 / Original definition frame of the underlying host element." },
+      instance: { ...nullable(ref("ElementAnnotationInstanceInput")), description: "运行期多实例区分上下文。 / Runtime multi-instance disambiguation context." },
+      note: { ...nullable({ ...str, maxLength: 2000 }), description: "用户针对该元素撰写的修改批注说明（最多 2000 字符）。 / User-authored modification note for this element (up to 2000 characters)." },
+    }, ["file", "line"]),
   });
   Object.assign(schemas.AiChatInput.properties, {
     planMode: { type: ["boolean", "null"], description: "计划模式；省略时沿用会话设置。 / Plan mode; omitted values preserve the conversation setting." },
@@ -162,6 +251,9 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
     clientTools: { type: ["array", "null"], maxItems: 20, items: ref("ClientToolDefinitionInput"), description: "本回合可用的客户端工具定义；仅当前请求生效，不跨回合持久保存，且在计划模式/目标模式/插队模式下受限。 / Client-side tool definitions available for this turn only; not persisted across turns and restricted in plan, goal, and steer modes." },
     clientContext: { oneOf: [ref("ClientContextInput"), { type: "null" }], description: "宿主当前状态快照（如表单值与修订号），每回合动态注入模型消息而不写入系统提示词。 / Current host state snapshot (such as form values and revision) injected dynamically per turn without mutating the system prompt." },
     placement: { oneOf: [ref("AgentMessagePlacementIntent"), { type: "null" }], description: "提交消息时请求的投递位置意图（QUEUE 或 STEER）；缺省按 QUEUE 排队，服务端可能按活动回合与模式限制降级为排队。 / Requested message placement intent (QUEUE or STEER); defaults to QUEUE and may fall back to queueing depending on turn state and mode restrictions." },
+    elementAnnotations: { type: ["array", "null"], maxItems: 10, items: ref("ElementAnnotationInput"), description: "结构化界面元素批注列表（最多 10 条，仅开启元素批注能力的宿主渠道允许传入）。 / Structured UI element annotations (at most 10 items; accepted only on hosts with element annotations enabled)." },
+    selectedSkills: { type: ["array", "null"], maxItems: 5, items: ref("SelectedSkillInput"), description: "本条消息主动指定的技能列表（最多 5 项，仅作用于本轮，由服务端按真实注册表权威校验）。 / Skills explicitly selected for this turn (at most 5 items, scoped to the current turn and validated by the server)." },
+    planApprovalResume: { oneOf: [ref("PlanApprovalResumeInput"), { type: "null" }], description: "计划审批断线或超时后的结构化继续处理载荷（仅已有会话可用，不可降级排队）。 / Structured continuation payload after a plan approval disconnects or times out (existing conversations only; cannot fall back to queueing)." },
   });
   Object.assign(schemas.AgentsConfig.properties, {
     conversationSchedule: nullable(ref("ConversationScheduleConfig")),
@@ -176,6 +268,9 @@ export function updateChannelContract({ spec, schemas, add, pathParam, queryPara
   schemas.ConversationUserMessage.properties.text = nullable(str);
   schemas.ConversationUserMessage.properties.referenceConversations = array(ref("ConversationReference"));
   schemas.ConversationUserMessage.properties.imageEditIntents = nullable(array(ref("ImageEditIntent")));
+  schemas.ConversationUserMessage.properties.elementAnnotations = { ...array(ref("ElementAnnotation")), description: "本条用户消息关联的界面元素批注列表；未开启元素批注能力的渠道返回空列表。 / Structured UI element annotations attached to this user message; empty when element annotations are disabled." };
+  schemas.ConversationUserMessage.properties.selectedSkills = { ...array(ref("SelectedSkillView")), description: "本条用户消息显式选择的技能公开视图列表。 / Public views of skills explicitly selected for this user message." };
+  schemas.ConversationUserMessage.properties.turnMode = { ...nullable(ref("UserMessageTurnMode")), description: "本条用户消息的单轮显式模式回执（PLAN / GOAL）；普通消息为 null。 / Explicit single-turn mode receipt (PLAN or GOAL); null for normal messages." };
   Object.assign(schemas.ConversationMessage.properties, {
     executionStartedTime: nullable(date), terminalTime: nullable(date), placement: nullable(enumeration("STEERING")),
   });
